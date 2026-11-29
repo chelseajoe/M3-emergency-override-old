@@ -1,0 +1,1792 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Emergency Override: classroom demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Sarabun:wght@400;600&family=VT323&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#D8DDE0;--surface:#F5F7F8;--surface-2:#E7EBEE;--ink:#15202B;--ink-soft:#4A5866;--line:#B5BFC8;
+  --hazard:#F2B705;--hazard-ink:#2A2000;--stripe:#1E252B;
+  --red:#C21F35;--red-soft:#F8DCE0;--green:#12804A;--green-soft:#D3EEDE;--blue:#1E5DBE;--blue-soft:#D9E5F7;--yellow-soft:#FBEFC4;
+  --on-strong:#FFFFFF;--overlay:rgba(14,19,23,.74);
+  --paper:#F1EEE4;--paper-ink:#1E1C18;--paper-rule:#C9C2B0;
+  --case:#2F3531;--case-edge:#1A1E1B;--bolt:#A9AEA6;--plate:#9CA29A;--plate-edge:#3A403B;--plate-ink:#161A17;
+  --tape:#EAD9A0;--tape-ink:#2B2410;--keycap:#ECE9E0;--keycap-ink:#1B1B1B;--pack:#A6E8BE;--bad:#F2AAB3;
+  --led-off:#262B27;--led-on:#36E27A;--seg-bg:#140808;--seg-on:#FF3A2E;--seg-off:#3A1310;
+  --crt:#0D2716;--crt-ink:#86FFA6;--lcd:#A9C46C;--lcd-ink:#1B2709;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow","Sarabun",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Source Serif 4","Sarabun",Georgia,serif;
+  --pixel:"VT323","Courier New",monospace;
+  --thai:"Sarabun","Leelawadee UI","Thonburi",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#101519;--surface:#1B232A;--surface-2:#242E36;--ink:#E7ECF0;--ink-soft:#9EABB6;--line:#3A4753;
+    --red:#FF6377;--red-soft:#3D1920;--green:#41CC82;--green-soft:#123221;--blue:#79AAFF;--blue-soft:#172942;--yellow-soft:#3A3114;
+    --on-strong:#101519;--overlay:rgba(6,9,11,.8);
+    --paper:#23211C;--paper-ink:#EDE7D7;--paper-rule:#4A453A;
+    --case:#2A302C;--case-edge:#121513;--bolt:#8E938B;--plate:#8E948C;--plate-edge:#323833;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101519;--surface:#1B232A;--surface-2:#242E36;--ink:#E7ECF0;--ink-soft:#9EABB6;--line:#3A4753;
+  --red:#FF6377;--red-soft:#3D1920;--green:#41CC82;--green-soft:#123221;--blue:#79AAFF;--blue-soft:#172942;--yellow-soft:#3A3114;
+  --on-strong:#101519;--overlay:rgba(6,9,11,.8);
+  --paper:#23211C;--paper-ink:#EDE7D7;--paper-rule:#4A453A;
+  --case:#2A302C;--case-edge:#121513;--bolt:#8E938B;--plate:#8E948C;--plate-edge:#323833;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.5;}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0;letter-spacing:.01em}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.hazard{height:14px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 18px,var(--stripe) 18px 36px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:2px solid var(--ink);background:var(--surface);border-radius:10px;padding:12px 20px;font-weight:600;text-decoration:none;color:var(--ink);min-height:48px}
+.btn.primary{background:var(--ink);color:var(--surface)}
+.btn.warn{background:var(--red);border-color:var(--red);color:var(--on-strong)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:16px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.scroll{overflow-x:auto}
+.v{border-bottom:2px dotted var(--hazard);cursor:help;position:relative;white-space:nowrap}
+.v.open::after{content:attr(data-th);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);font-family:var(--thai);font-size:17px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:20}
+
+/* HOME */
+.home{max-width:1080px;margin:0 auto;padding:32px 20px 60px}
+.hero{background:var(--case);color:#E9ECE6;border:6px solid var(--case-edge);border-radius:22px;overflow:hidden}
+.hero-body{padding:30px 28px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}
+.hero h1{font-size:clamp(54px,10vw,120px);font-weight:700;line-height:.9}
+.hero p{max-width:52ch;font-size:20px;margin:14px 0 0;color:#C9CEC6}
+.hero .mini{width:200px}
+.home-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;margin-top:20px}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:22px}
+.card h2{font-size:30px;margin-bottom:12px}
+.field{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.field select{background:var(--surface-2);border:2px solid var(--line);border-radius:8px;padding:6px 10px}
+.launch{display:grid;gap:12px;margin-top:18px}
+.launch .btn{justify-content:space-between;font-size:20px}
+.launch small{font-weight:400;opacity:.75}
+.setup{margin:0;padding-left:1.3em}
+.setup li{margin:0 0 10px}
+.note{color:var(--ink-soft);font-size:16px}
+
+/* PANEL CHROME */
+.bezel{background:var(--surface);border-bottom:2px solid var(--ink)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 20px;flex-wrap:wrap}
+.who a{color:var(--ink-soft);font-size:15px;text-decoration:none;display:block}
+.who a:hover{text-decoration:underline}
+.who strong{font-family:var(--display);font-size:40px;line-height:1}
+.right{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.fines{font-family:var(--display);font-size:32px;font-weight:600;line-height:1}
+.fines span{font-size:17px;font-weight:500;color:var(--ink-soft)}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap}
+.console{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;padding:20px;max-width:1680px;margin:0 auto}
+.side{display:grid;gap:16px;align-content:start}
+.side section{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:16px}
+.side h3{font-size:24px;margin-bottom:10px}
+.prog{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.prog li{display:flex;gap:10px;align-items:center}
+.prog i{width:18px;height:18px;border-radius:50%;background:var(--led-off);border:2px solid var(--plate-edge);flex:none}
+.prog li.done i{background:var(--led-on)}
+.prog li.done{color:var(--green);font-weight:600}
+.jobs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.jobs li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
+.jobs .jt{font-weight:600}
+.jobs .jn{grid-column:1;font-size:16px;color:var(--ink-soft)}
+.jobs button{grid-row:1/3;grid-column:2}
+.lb{margin:0;padding-left:1.4em;display:grid;gap:4px}
+.lb li span{display:inline-block}
+.lb li{display:list-item}
+.lbrow{display:flex;justify-content:space-between;gap:8px}
+.lbrow b{font-variant-numeric:tabular-nums}
+.lb li.cur{font-weight:600}
+.linkbtn{background:none;border:none;padding:6px 0;color:var(--ink-soft);text-decoration:underline;font-size:15px}
+
+/* THE BOMB */
+.bwrapper{position:relative}
+.bomb{position:relative;background-color:var(--case);border:6px solid var(--case-edge);border-radius:26px;padding:20px 22px 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;
+  background-image:radial-gradient(circle at 18px 18px,var(--bolt) 0 6px,transparent 7px),radial-gradient(circle at calc(100% - 18px) 18px,var(--bolt) 0 6px,transparent 7px),radial-gradient(circle at 18px calc(100% - 18px),var(--bolt) 0 6px,transparent 7px),radial-gradient(circle at calc(100% - 18px) calc(100% - 18px),var(--bolt) 0 6px,transparent 7px)}
+.casetop{grid-column:1/-1;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:0 18px}
+.battery{width:64px;height:26px;border-radius:5px;background:linear-gradient(90deg,#C9A227 0 70%,#2A2A2A 70%);border:3px solid var(--case-edge);position:relative}
+.battery::after{content:"";position:absolute;right:-8px;top:6px;width:5px;height:8px;background:var(--bolt);border-radius:1px}
+.serial{background:#F3F1EA;color:#151515;border:2px solid var(--case-edge);border-radius:4px;padding:2px 10px;font-family:var(--pixel);font-size:22px;line-height:1.1}
+.serial small{font-family:var(--body);font-size:11px;display:block;color:#555}
+.indic{display:flex;align-items:center;gap:6px;color:#D7DBD3;font-family:var(--display);font-weight:600;font-size:18px}
+.indic i{width:14px;height:14px;border-radius:50%;background:var(--seg-on)}
+.tapeband{flex:1;min-width:80px;height:20px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 14px,var(--stripe) 14px 28px);border-radius:3px}
+
+.mod{position:relative;background-color:var(--plate);border:3px solid var(--plate-edge);border-radius:10px;padding:44px 16px 16px;min-height:340px;display:flex;flex-direction:column;gap:12px;color:var(--plate-ink);
+  background-image:radial-gradient(circle at 10px 10px,var(--plate-edge) 0 3px,transparent 4px),radial-gradient(circle at calc(100% - 10px) calc(100% - 10px),var(--plate-edge) 0 3px,transparent 4px),radial-gradient(circle at 10px calc(100% - 10px),var(--plate-edge) 0 3px,transparent 4px)}
+.led{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:var(--led-off);border:4px solid var(--plate-edge)}
+.mod.solved .led{background:var(--led-on)}
+.mlabel{position:absolute;top:10px;left:14px;font-family:var(--display);font-weight:600;font-size:18px;background:var(--tape);color:var(--tape-ink);padding:1px 10px;border-radius:3px;transform:rotate(-1.5deg)}
+.mod.solved .solvedtag{position:absolute;inset:auto 0 0 0;background:var(--led-on);color:#0A2A14;text-align:center;font-family:var(--display);font-weight:700;font-size:20px;border-radius:0 0 7px 7px;padding:2px}
+
+.tdisp{background:var(--seg-bg);border:5px solid var(--plate-edge);border-radius:10px;padding:14px 12px}
+.tdisp svg{display:block;width:100%;height:auto}
+.slab{text-align:center;font-family:var(--display);font-weight:600;font-size:17px}
+.strikes{display:flex;gap:10px;justify-content:center}
+.strike{width:56px;height:44px;background:var(--seg-bg);border:4px solid var(--plate-edge);border-radius:8px;display:grid;place-items:center;color:var(--seg-off);font-weight:700;font-size:30px;line-height:1}
+.strike.on{color:var(--seg-on)}
+
+.crt{background:var(--crt);color:var(--crt-ink);font-family:var(--pixel);border:7px solid var(--plate-edge);border-radius:16px;padding:10px 12px;text-align:center}
+.crt .dis{font-size:76px;line-height:1.05}
+.crt p{font-size:24px;margin:4px 0 0;line-height:1.05}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cap{background:var(--keycap);color:var(--keycap-ink);border:2px solid var(--plate-edge);border-bottom-width:6px;border-radius:8px;padding:5px 2px;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;min-height:48px}
+.cap .em{font-size:26px;line-height:1.1}
+.cap:active{border-bottom-width:2px;transform:translateY(4px)}
+.cap.packed{background:var(--pack)}
+.cap.wrong{background:var(--bad)}
+.minileds{display:flex;gap:8px;align-items:center;font-family:var(--display);font-weight:600;font-size:16px}
+.minileds i{width:16px;height:16px;border-radius:50%;background:var(--led-off);border:2px solid var(--plate-edge)}
+.minileds i.on{background:var(--led-on)}
+
+.lockrow{display:flex;align-items:center;gap:14px}
+.bulb{width:72px;height:72px;border-radius:50%;border:5px solid var(--plate-edge);flex:none;background:repeating-linear-gradient(90deg,transparent 0 14px,var(--plate-edge) 14px 17px),var(--lc)}
+.bulbtxt{font-family:var(--display);font-weight:600;font-size:18px;line-height:1.1}
+.bulbtxt b{font-size:28px;display:block}
+.levers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}
+.lever{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;color:inherit}
+.track{width:30px;height:104px;background:var(--plate-edge);border-radius:15px;position:relative}
+.handle{position:absolute;left:-12px;width:54px;height:30px;background:var(--keycap);border:3px solid var(--plate-edge);border-radius:7px;bottom:4px;transition:bottom .18s}
+.lever.on .handle{bottom:70px;background:var(--led-on)}
+.lever.asking .handle{background:var(--hazard)}
+.tape{background:var(--tape);color:var(--tape-ink);font-size:14px;font-weight:600;padding:2px 6px;border-radius:3px;text-align:center;line-height:1.15}
+.ask{position:absolute;inset:0;background:var(--surface);color:var(--ink);border:5px solid var(--hazard);border-radius:10px;padding:18px;display:flex;flex-direction:column;justify-content:center;gap:10px;z-index:3}
+.ask p{margin:0}
+.bubble{font-family:var(--display);font-size:34px;font-weight:600;line-height:1.08}
+.ask .row{display:flex;gap:8px;flex-wrap:wrap}
+
+.lcd{background:var(--lcd);color:var(--lcd-ink);font-family:var(--pixel);font-size:27px;line-height:1.1;border:6px solid var(--plate-edge);border-radius:8px;padding:8px 12px}
+.lcd .sw{display:inline-block;width:18px;height:18px;border:2px solid var(--lcd-ink);vertical-align:-2px;margin-left:6px}
+.codebox{background:var(--seg-bg);color:var(--seg-on);font-family:var(--pixel);font-size:46px;line-height:1;text-align:center;letter-spacing:.4em;border:4px solid var(--plate-edge);border-radius:6px;padding:4px 0 2px .4em}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pad .cap{font-size:24px;font-family:var(--display);min-height:42px;padding:2px}
+.pad .ent{background:var(--led-on);font-size:18px}
+
+.bbox{display:flex;align-items:center;justify-content:center;gap:24px;flex:1}
+.bigbtn{width:min(190px,42vw);aspect-ratio:1;border-radius:50%;border:10px solid var(--plate-edge);border-bottom-width:18px;background:var(--bc);color:var(--bci);font-family:var(--display);font-size:36px;font-weight:700}
+.bigbtn:active{border-bottom-width:10px;transform:translateY(6px)}
+.stripcol{display:flex;flex-direction:column;align-items:center;gap:6px;font-family:var(--display);font-weight:600}
+.strip{width:36px;height:180px;border:5px solid var(--plate-edge);border-radius:8px;background:var(--lc)}
+
+.grille{height:64px;border-radius:8px;background:repeating-linear-gradient(0deg,var(--plate-edge) 0 5px,transparent 5px 11px)}
+.radio{background:var(--keycap);color:var(--keycap-ink);border:3px solid var(--plate-edge);border-radius:8px;padding:10px 12px;flex:1}
+.radio b{font-family:var(--display);font-size:20px;display:block;margin-bottom:4px}
+.radio p{margin:0 0 4px;font-size:19px;line-height:1.25}
+
+.bover{position:absolute;inset:0;background:var(--overlay);display:grid;place-items:center;border-radius:26px;z-index:5;padding:20px}
+.ocard{background:var(--surface);color:var(--ink);border:3px solid var(--ink);border-radius:18px;padding:28px 30px;max-width:760px;width:100%;text-align:center}
+.ocard h2{font-size:clamp(46px,6vw,84px)}
+.ocard p{font-size:21px;margin:12px auto;max-width:52ch}
+.ocard ol{text-align:left;font-size:20px;max-width:52ch;margin:14px auto;padding-left:1.3em}
+.ocard dl{display:flex;justify-content:center;gap:30px;flex-wrap:wrap;margin:18px 0}
+.ocard dt{color:var(--ink-soft);font-size:16px}
+.ocard dd{margin:0;font-family:var(--display);font-size:46px;font-weight:700}
+.ocard .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.predict{background:var(--yellow-soft);border-left:6px solid var(--hazard);padding:10px 14px;text-align:left;font-size:19px;border-radius:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.chip{border:2px solid var(--line);background:var(--surface-2);border-radius:999px;padding:6px 14px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.go{font-size:28px;padding:14px 32px;font-family:var(--display)}
+.ocard.win h2{color:var(--green)}
+.ocard.boom h2{color:var(--red);font-size:clamp(80px,12vw,150px)}
+.badge{display:inline-block;background:var(--green-soft);color:var(--green);border:2px solid var(--green);border-radius:999px;padding:4px 16px;font-weight:600}
+
+#flash{position:fixed;inset:0;background:#B3142A;color:#FFFFFF;display:none;place-items:center;text-align:center;z-index:50;pointer-events:none;padding:20px}
+#flash.show{display:grid}
+#flash h2{font-size:clamp(60px,11vw,140px)}
+#flash p{font-size:28px;margin:8px 0 0}
+#boomfx{position:fixed;inset:0;background:#FFF6D8;z-index:60;pointer-events:none;display:none}
+#boomfx.show{display:block}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--green);color:var(--on-strong);font-weight:600;font-size:22px;padding:10px 22px;border-radius:999px;display:none;z-index:40}
+#toast.show{display:block}
+
+/* MANUAL (paper) */
+body[data-view="manual"]{background:var(--paper)}
+.man{max-width:780px;margin:0 auto;padding:0 18px 60px;color:var(--paper-ink);font-family:var(--serif)}
+.man-top{padding:26px 0 14px;border-bottom:3px double var(--paper-rule)}
+.man-top h1{font-size:52px}
+.man-top p{margin:10px 0 0;font-size:18px;line-height:1.55}
+.mnav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--paper);display:flex;gap:8px;padding:10px 0;border-bottom:1px solid var(--paper-rule)}
+body[data-view="manual"]::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.mnav button{flex:1;border:2px solid var(--paper-ink);background:transparent;border-radius:8px;padding:6px 2px;font-family:var(--display);font-size:17px;font-weight:600;line-height:1.1}
+.msec{padding:22px 0;border-bottom:1px solid var(--paper-rule)}
+.mtitle{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;margin-bottom:10px}
+.mtitle svg{width:120px;height:90px;color:var(--paper-ink)}
+.mtitle h2{font-family:var(--serif);font-weight:600;font-size:28px;line-height:1.15}
+.mtitle h2 small{display:block;font-family:var(--body);font-size:15px;font-weight:500;opacity:.7;margin-top:4px}
+.man table{border-collapse:collapse;width:100%;font-size:17px;margin:12px 0;font-family:var(--body)}
+.man th,.man td{border:1px solid var(--paper-ink);padding:7px 9px;text-align:left;vertical-align:top}
+.man th{font-weight:600}
+.helper{border:2px dashed var(--paper-ink);border-radius:10px;padding:10px 14px;margin-top:12px;font-family:var(--body)}
+.helper h3{font-size:21px;margin-bottom:4px}
+.helper ul{margin:0;padding-left:1.2em}
+.warnbox{border-left:5px solid var(--red);padding:6px 12px;margin-top:12px;font-family:var(--body);border-radius:0}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:2px solid var(--paper-ink)}
+
+/* JOBS */
+.jobsp{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+.jobsp h1{font-size:64px}
+.jobsp > p{color:var(--ink-soft);max-width:64ch;font-size:20px}
+.rot{display:flex;gap:10px;overflow-x:auto;padding:14px 0 6px;margin:8px 0 20px}
+.rot div{flex:none;min-width:150px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.rot div.playing{border-color:var(--ink);background:var(--hazard);color:var(--hazard-ink)}
+.rot b{display:block;font-family:var(--display);font-size:26px}
+.rot span{font-size:16px}
+.jcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.jcard{background:var(--surface);border:2px solid var(--ink);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.jcard header{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:2px solid var(--line)}
+.jcard .ji{font-size:52px;line-height:1}
+.jcard h2{font-size:40px}
+.jcard header p{margin:2px 0 0;color:var(--ink-soft)}
+.jcard .jb{padding:16px 18px;flex:1}
+.jcard .jb > p{font-size:20px;margin:0 0 12px}
+.phr{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.phr span{background:var(--blue-soft);border-radius:999px;padding:4px 12px}
+.bingo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px}
+.bingo span{border:2px solid var(--line);border-radius:8px;padding:6px 4px;text-align:center;font-weight:600}
+.jcard footer{background:var(--green-soft);padding:12px 18px;font-weight:600;border-top:2px solid var(--green)}
+.jcard.deck footer{background:var(--surface-2);border-top-color:var(--line)}
+
+@media (max-width:1180px){ .bomb{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:980px){
+  .console{grid-template-columns:1fr}
+  .home-grid,.jcards{grid-template-columns:1fr}
+  .hero-body{grid-template-columns:1fr}
+}
+@media (max-width:640px){ .bomb{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:no-preference){
+  .tdisp.low{animation:pulse .9s ease-in-out infinite}
+  .cap.wrong{animation:shake .35s}
+  .bomb.shake{animation:shake .5s 2}
+  .alarmled{animation:blink .7s steps(1) infinite}
+  @keyframes pulse{50%{opacity:.55}}
+  @keyframes blink{50%{opacity:.15}}
+  @keyframes shake{20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-4px)}60%{transform:translate(-5px,-2px)}80%{transform:translate(4px,3px)}}
+}
+@media print{ body{background:#fff;color:#000} .noprint{display:none} .jcard{break-inside:avoid} }
+:root{--device:#1B1F23}
+#views{display:contents}
+#v-manual{background:var(--paper);min-height:100%}
+/* DEMO */
+.demo{padding:16px 20px 40px;max-width:1860px;margin:0 auto}
+.demo-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.demo-head h1{font-size:46px}
+.demo-head p{margin:6px 0 0;color:var(--ink-soft);max-width:72ch}
+.demo-head .row{display:flex;gap:8px;flex-wrap:wrap}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.pcol{grid-column:1/-1}
+.papercard .paper{background:#FFFFFF;color:#111111;border:1px solid #BBBBBB;border-radius:4px;padding:20px;max-width:360px;margin:0 auto;font-family:var(--serif);line-height:1.5}
+.papercard .paper b{font-family:var(--display);font-size:26px;display:block;margin-bottom:6px}
+.papercard .paper p{margin:0 0 10px;font-size:16px}
+.papercard .paper .btn{background:#FFFFFF;color:#111111;border-color:#111111}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nmf{display:flex;flex-direction:column;gap:2px;font-size:14px;color:var(--ink-soft)}
+.nmf input,.nameinput{font:inherit;font-size:18px;color:var(--ink);background:var(--surface-2);border:2px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.nameinput{font-size:22px;border-color:var(--ink)}
+.rmrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.rmrow div{display:grid;gap:3px}
+.rmrow span{font-size:14px;color:var(--ink-soft)}
+.rmrow .abar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.rmrow .abar i{display:block;height:100%;background:var(--green)}
+.rmlog{background:var(--surface);border:2px dashed var(--line);border-radius:12px;padding:10px 12px}
+.rmlog p{margin:2px 0;font-size:15px}
+.flabel{font-family:var(--display);font-weight:600;font-size:21px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.flabel a{font-family:var(--body);font-size:14px;font-weight:500;color:var(--ink-soft)}
+.proj{border:10px solid var(--device);border-radius:14px;background:var(--bg);overflow:hidden}
+.proj #v-panel{width:1280px}
+.phone{width:360px;height:740px;border:12px solid var(--device);border-radius:44px;overflow:hidden;background:var(--bg);position:relative;margin:0 auto}
+.phone .scrn{height:100%;overflow-y:auto;overscroll-behavior:contain}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:22px;background:var(--device);border-radius:0 0 14px 14px;z-index:30}
+.fnote{font-size:15px;color:var(--ink-soft);margin:8px 4px 0;line-height:1.4}
+@media (max-width:1200px){ .dgrid{grid-template-columns:1fr 1fr} }
+@media (max-width:820px){ .dgrid{grid-template-columns:1fr} }
+
+/* PANEL SIDEBAR ADDITIONS */
+.joincode{font-family:var(--display);font-size:20px;font-weight:600;background:var(--surface-2);border:2px dashed var(--ink);border-radius:10px;padding:4px 12px}
+.joincode b{font-size:28px;letter-spacing:.08em}
+.wt{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.wt li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
+.wt .nm{font-weight:600}
+.wt .deck{font-size:13px;font-weight:600;background:var(--hazard);color:var(--hazard-ink);padding:1px 8px;border-radius:999px;margin-left:6px}
+.wt .an{grid-column:1;font-size:15px;color:var(--ink-soft)}
+.wt .bar{grid-column:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden;padding:0}
+.wt .bar i{display:block;height:100%;background:var(--green)}
+.wt button{grid-row:1/4;grid-column:2}
+.simnote{font-size:14px;color:var(--ink-soft);margin:8px 0 0}
+
+/* TEAM PHONE */
+.tp{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.phone .tp{min-height:100%}
+.tp-top{background:var(--case);color:#E9ECE6;padding:30px 16px 12px}
+.tp-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tp-team{font-family:var(--display);font-size:30px;font-weight:700;line-height:1}
+.tp-team button{background:none;border:none;color:#B9C0B6;font-size:13px;text-decoration:underline;padding:0;margin-left:6px;font-family:var(--body);font-weight:500}
+.tp-pts{text-align:right;font-family:var(--display);font-size:26px;font-weight:700;line-height:1}
+.tp-pts small{display:block;font-family:var(--body);font-size:12px;font-weight:500;color:#B9C0B6}
+.tp-live{margin-top:10px;background:#141816;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
+.tp-live .clk{font-family:var(--pixel);font-size:30px;color:var(--seg-on);line-height:1}
+.tp-leds{display:flex;gap:5px}
+.tp-leds i{width:13px;height:13px;border-radius:50%;background:var(--led-off);border:2px solid #3A403B}
+.tp-leds i.on{background:var(--led-on)}
+.quiet{background:var(--hazard);color:var(--hazard-ink);font-weight:600;padding:8px 16px;font-size:15px;line-height:1.3}
+.loudbar{background:#B3142A;color:#FFFFFF;font-weight:700;padding:10px 16px;font-size:18px}
+.tp-body{padding:14px;display:grid;gap:12px}
+.tp-body > h2{font-size:30px}
+.tp-body > p{margin:0;color:var(--ink-soft);font-size:16px}
+.qcard{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:14px}
+.qcard.fresh{border-color:var(--hazard)}
+.qk{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:var(--ink-soft)}
+.qk .new{background:var(--hazard);color:var(--hazard-ink);padding:1px 8px;border-radius:999px}
+.qcard h3{font-family:var(--body);font-size:18px;font-weight:600;line-height:1.3;margin:6px 0 4px}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:17px;line-height:1.25}
+.opt[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft);font-weight:600}
+.opt[disabled]{cursor:default}
+.qstate{font-size:14px;color:var(--ink-soft);margin-top:8px}
+.qcard.waiting{border-style:dashed;background:transparent}
+.qcard.waiting h3{color:var(--ink-soft)}
+.res{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.res:first-of-type{border-top:none}
+.res .mk{font-size:20px;font-weight:700;line-height:1.2}
+.res .mk.ok{color:var(--green)}.res .mk.no{color:var(--red)}.res .mk.na{color:var(--ink-soft)}
+.res p{margin:0;font-size:15px;line-height:1.35}
+.res p b{font-weight:600}
+.res .pp{font-family:var(--display);font-weight:700;font-size:20px}
+.bigmsg{background:var(--surface);border:2px solid var(--ink);border-radius:16px;padding:18px;text-align:center}
+.bigmsg h2{font-size:40px}
+.bigmsg p{margin:8px 0 0;font-size:17px}
+.bigmsg .sum{font-family:var(--display);font-size:56px;font-weight:700;color:var(--green);line-height:1;margin-top:8px}
+.join{padding:20px 16px;display:grid;gap:14px}
+.join h2{font-size:36px}
+.join .code{font-family:var(--display);font-size:34px;font-weight:700;letter-spacing:.12em;text-align:center;border:3px solid var(--ink);border-radius:12px;padding:6px;background:var(--surface)}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tgrid button{border:2px solid var(--ink);background:var(--surface);border-radius:12px;padding:14px 0;font-family:var(--display);font-size:24px;font-weight:600}
+
+.console.wide{grid-template-columns:1fr}
+.console.wide .side{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bomb.c4{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px 18px 22px}
+.bomb.c5{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:18px 18px 22px}
+.cap.wide{min-height:40px;font-size:17px}
+.cap.sm{font-size:15px}
+.person{font-weight:600;font-size:17px;background:var(--keycap);color:var(--keycap-ink);border:2px solid var(--plate-edge);border-radius:6px;padding:2px 8px;text-align:center}
+.money{background:var(--seg-bg);color:var(--seg-on);font-family:var(--pixel);font-size:40px;line-height:1.05;text-align:center;border:4px solid var(--plate-edge);border-radius:6px}
+.lcd.small{font-family:var(--body);font-size:16px;font-weight:600;line-height:1.3}
+.wires{display:grid;gap:10px;flex:1;align-content:center}
+.wire{display:grid;grid-template-columns:22px 14px 1fr 1fr 14px;align-items:center;gap:0;background:none;border:none;padding:4px 0;color:inherit}
+.wn{font-family:var(--display);font-weight:700;font-size:18px}
+.term{width:14px;height:22px;background:var(--plate-edge);border-radius:3px}
+.wl,.wr{height:14px;background:var(--wc);border-top:2px solid var(--plate-edge);border-bottom:2px solid var(--plate-edge)}
+.wire.cut .wl{margin-right:14px;border-radius:0 7px 7px 0}
+.wire.cut .wr{margin-left:14px;border-radius:7px 0 0 7px}
+.hint{margin:0;font-size:15px;font-weight:600}
+.syms{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1}
+.symb{min-height:84px;color:var(--keycap-ink)}
+.symcols{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0;font-family:var(--body)}
+.symcol{border:2px solid var(--paper-ink);border-radius:8px;padding:6px}
+.symcol b{display:block;text-align:center;margin-bottom:4px}
+.symrow{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid var(--paper-rule);font-size:14px}
+.symrow:first-of-type{border-top:none}
+.wrules{font-family:var(--body);font-size:17px;padding-left:1.4em}
+.wrules li{margin-bottom:6px}
+.mfind{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px 0;border-bottom:1px solid var(--paper-rule)}
+.mfind button{background:transparent;border:2px solid var(--paper-ink);border-radius:8px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--paper-ink);font-family:var(--display);font-weight:600;font-size:13px;line-height:1.1}
+.mfind svg{width:100%;height:auto;max-width:80px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.tyf{display:flex;gap:8px;align-items:center;font-size:16px}
+.tyf input{width:20px;height:20px}
+.tybox{padding:10px 0;border-bottom:1px solid var(--line)}
+.bomb.c4 .mod,.bomb.c5 .mod{min-height:310px;padding:40px 10px 12px;gap:9px}
+.bomb.c4 .mlabel,.bomb.c5 .mlabel{font-size:15px}
+.bomb.c4 .led,.bomb.c5 .led{width:22px;height:22px}
+.bomb.c4 .crt .dis,.bomb.c5 .crt .dis{font-size:50px}
+.bomb.c4 .crt p,.bomb.c5 .crt p{font-size:19px}
+.bomb.c4 .cap,.bomb.c5 .cap{font-size:11px;min-height:40px}
+.bomb.c4 .cap .em,.bomb.c5 .cap .em{font-size:20px}
+.bomb.c4 .pad .cap,.bomb.c5 .pad .cap{font-size:20px;min-height:34px}
+.bomb.c4 .pad .cap.sm,.bomb.c5 .pad .cap.sm,.bomb.c4 .pad .ent,.bomb.c5 .pad .ent{font-size:13px}
+.bomb.c4 .cap.wide,.bomb.c5 .cap.wide{font-size:14px;min-height:34px}
+.bomb.c4 .lcd,.bomb.c5 .lcd{font-size:20px;padding:6px 8px}
+.bomb.c4 .lcd.small,.bomb.c5 .lcd.small{font-size:13px}
+.bomb.c4 .codebox,.bomb.c5 .codebox,.bomb.c4 .money,.bomb.c5 .money{font-size:32px}
+.bomb.c4 .bulb,.bomb.c5 .bulb{width:52px;height:52px}
+.bomb.c4 .bulbtxt b,.bomb.c5 .bulbtxt b{font-size:22px}
+.bomb.c4 .track,.bomb.c5 .track{height:84px;width:26px}
+.bomb.c4 .handle,.bomb.c5 .handle{width:44px;left:-9px;height:26px}
+.bomb.c4 .lever.on .handle,.bomb.c5 .lever.on .handle{bottom:54px}
+.bomb.c4 .tape,.bomb.c5 .tape{font-size:11px;padding:1px 3px}
+.bomb.c4 .bubble,.bomb.c5 .bubble{font-size:22px}
+.bomb.c4 .ask,.bomb.c5 .ask{padding:10px}
+.bomb.c4 .ask .btn,.bomb.c5 .ask .btn{min-height:38px;padding:6px 10px;font-size:15px}
+.bomb.c4 .bigbtn,.bomb.c5 .bigbtn{width:118px;font-size:24px;border-width:7px;border-bottom-width:12px}
+.bomb.c4 .strip,.bomb.c5 .strip{width:24px;height:120px}
+.bomb.c4 .bbox,.bomb.c5 .bbox{gap:12px}
+.bomb.c4 .radio p,.bomb.c5 .radio p{font-size:15px}
+.bomb.c4 .grille,.bomb.c5 .grille{height:44px}
+.bomb.c4 .person,.bomb.c5 .person{font-size:14px}
+.bomb.c4 .symb,.bomb.c5 .symb{min-height:64px}
+.bomb.c4 .strike,.bomb.c5 .strike{width:44px;height:36px;font-size:24px}
+.bomb.c4 .minileds,.bomb.c5 .minileds{font-size:14px}
+.bomb.c5 .wn{font-size:15px}
+.mtitle svg{flex:none}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:4px;border:2px solid var(--ink);border-radius:12px;padding:14px 16px;text-decoration:none;color:var(--ink);background:var(--surface)}
+.tile b{font-family:var(--display);font-size:26px;line-height:1.1}
+.tile span{font-size:16px;color:var(--ink-soft);flex:1}
+.tile em{font-style:normal;font-size:14px;font-weight:600;align-self:flex-start;background:var(--yellow-soft);border-radius:999px;padding:1px 10px}
+.tile:hover{background:var(--surface-2)}
+.tile[hidden]{display:none}
+.share{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16px}
+.share code{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:15px;word-break:break-all}
+.savebar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:2px solid var(--line)}
+.savebar span{color:var(--ink-soft);font-size:16px}
+.lockp{min-height:100vh;display:flex;flex-direction:column}
+.lockcard{max-width:420px;margin:12vh auto 0;padding:24px;background:var(--surface);border:2px solid var(--ink);border-radius:16px;display:grid;gap:12px;text-align:center}
+.lockcard h1{font-size:48px}
+.lockcard p{margin:0}
+#pinIn{font:inherit;font-family:var(--display);font-size:40px;text-align:center;letter-spacing:.3em;border:3px solid var(--ink);border-radius:10px;padding:6px;background:var(--surface-2);color:var(--ink)}
+.menulink{color:#B9C0B6;font-size:14px;text-decoration:underline}
+@media (max-width:980px){ .tiles{grid-template-columns:1fr 1fr} }
+@media (max-width:600px){ .tiles{grid-template-columns:1fr} }
+
+.vb{font-weight:700}
+.menuframe{background:var(--bg)}
+.menuframe .home{padding:20px}
+.phone .lockp{min-height:100%}
+.phone .lockcard{margin:60px 14px 0}
+.phone .lockcard h1{font-size:40px}
+#pinIn{width:100%;min-width:0}
+.phone .lockcard{max-width:none;padding:18px}
+.dgrid{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+
+.sixgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cell{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cell.big{grid-column:1/-1}
+.clab{display:flex;align-items:center;gap:10px}
+.clab > div{flex:1;min-width:0}
+.clab b{display:block;font-family:var(--display);font-size:22px;line-height:1.1}
+.clab small{display:block;font-size:14px;color:var(--ink-soft)}
+.cn{width:34px;height:34px;border-radius:50%;background:var(--hazard);color:var(--hazard-ink);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:20px;flex:none}
+.screen{height:clamp(300px,36vh,520px);border-radius:12px;background:var(--bg)}
+.cell.big .screen{height:min(86vh,1000px)}
+.screen.laptop{border:8px solid var(--device);overflow:auto;overscroll-behavior:contain}
+.screen.phonebox{display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+.screen.phonebox .phone{margin:0}
+.cell .fnote{margin:0}
+.allbtn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:45;background:var(--ink);color:var(--surface);text-decoration:none;font-weight:600;padding:10px 16px;border-radius:999px;border:2px solid var(--surface)}
+.allbtn[hidden]{display:none}
+@media (max-width:1000px){ .sixgrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:640px){ .sixgrid{grid-template-columns:1fr} }
+
+.jsteps{display:flex;gap:6px;list-style:none;margin:0;padding:0;counter-reset:j}
+.jsteps li{counter-increment:j;flex:1;font-size:13px;font-weight:600;color:var(--ink-soft);border-top:4px solid var(--line);padding-top:4px}
+.jsteps li::before{content:counter(j) ". "}
+.jsteps li.now{border-top-color:var(--hazard);color:var(--ink)}
+.jsteps li.done{border-top-color:var(--green)}
+.codeinput{font:inherit;font-family:var(--display);font-size:44px;font-weight:700;letter-spacing:.3em;text-align:center;text-transform:uppercase;border:3px solid var(--ink);border-radius:12px;padding:6px 0 6px .3em;background:var(--surface);color:var(--ink);width:100%}
+.jmsg{margin:0;color:var(--red);font-weight:600;min-height:1.2em}
+.jlab{font-weight:600;font-size:16px}
+.tgrid button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.tgrid button small{display:block;font-family:var(--body);font-size:12px;font-weight:500;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+
+.home-grid > *,.tiles > *{min-width:0}
+.field{flex-wrap:wrap}
+.field select{max-width:100%;min-width:0}
+.bbox{min-width:0}
+.stripcol{flex:none}
+.bomb.c4 .bigbtn,.bomb.c5 .bigbtn{width:clamp(72px,58%,118px);font-size:clamp(16px,1.6vw,24px)}
+.bomb.c5 .bbox{gap:8px}
+.bomb.c5 .stripcol span{font-size:13px}
+@media (max-width:600px){ .home{padding:16px 12px 40px} .card{padding:16px} .hero-body{padding:22px 18px} .names{grid-template-columns:1fr} .types{grid-template-columns:1fr} }
+
+.timeset{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.timeset input{font:inherit;font-family:var(--display);font-size:24px;font-weight:600;width:84px;text-align:center;background:var(--surface-2);border:2px solid var(--line);border-radius:8px;padding:4px 6px;color:var(--ink)}
+.timefield{flex-direction:column;align-items:stretch}
+.timefield .note{margin:4px 0 0}
+.offfield{border-bottom:1px solid var(--line)}
+.offlab{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4;cursor:pointer}
+.offlab input{width:22px;height:22px;margin-top:2px;flex:none}
+.offlab b{font-size:17px}
+.offbadge{font-family:var(--display);font-size:20px;font-weight:600;background:var(--yellow-soft);border:2px solid var(--hazard);border-radius:10px;padding:4px 12px}
+.offbadge[hidden],.joincode[hidden]{display:none}
+.timeadj{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 14px;flex-wrap:wrap}
+.timeadj span{color:var(--ink-soft);font-size:16px}
+.timeadj b{font-family:var(--display);font-size:34px;min-width:84px}
+.tile.off{opacity:.45}
+.tile.off em::after{content:" (not used offline)"}
+</style>
+</head>
+<body>
+
+<div id="v-demo" class="view">
+  <main class="demo">
+    <div class="demo-head">
+      <div>
+        <h1>Classroom demo: every screen</h1>
+        <p>Every screen in the game, all live and connected. Change settings in the <b>Teacher menu</b> and press Save, then press <b>Start the countdown</b> on the projector and play. The waiting team’s phone gets new questions each time a module turns green, and the teacher remote can penalize a loud team.</p>
+      </div>
+      <div class="row"><button class="btn small" id="shrinkAll">Show all six at the same size</button></div>
+    </div>
+    <div class="sixgrid">
+      <section class="cell" id="cell-setup">
+        <div class="clab"><span class="cn">1</span><div><b id="lbl-setup">Teacher menu</b><small>Laptop, teacher only</small></div><button class="btn small enl" data-enl="setup">Enlarge</button></div>
+        <div class="screen laptop" data-w="1100" id="fSetup"></div>
+        <p class="fnote">Links to every screen, class settings and team names. The tiles jump to the matching screen here.</p>
+      </section>
+      <section class="cell" id="cell-panel">
+        <div class="clab"><span class="cn">2</span><div><b id="lbl-panel">Projector panel</b><small>Laptop on the projector</small></div><button class="btn small enl" data-enl="panel">Enlarge</button></div>
+        <div class="screen laptop" data-w="1280" id="fProj"></div>
+        <p class="fnote">The operator plays here. Press Start the countdown to begin.</p>
+      </section>
+      <section class="cell" id="cell-team">
+        <div class="clab"><span class="cn">3</span><div><b id="lblTeam">Waiting team phone</b><small>One per waiting team</small></div><button class="btn small enl" data-enl="team">Enlarge</button></div>
+        <div class="screen phonebox"><div class="phone"><span class="notch"></span><div class="scrn" id="fTeam"></div></div></div>
+        <p class="fnote">Tap Change to try joining: room code, then team number and name. Other teams are simulated.</p>
+      </section>
+      <section class="cell" id="cell-remote">
+        <div class="clab"><span class="cn">4</span><div><b id="lbl-remote">Teacher remote</b><small>Your phone</small></div><button class="btn small enl" data-enl="remote">Enlarge</button></div>
+        <div class="screen phonebox"><div class="phone"><span class="notch"></span><div class="scrn" id="fRemote"></div></div></div>
+        <p class="fnote">Penalize loud teams from anywhere in the room.</p>
+      </section>
+      <section class="cell" id="cell-manual">
+        <div class="clab"><span class="cn">5</span><div><b id="lblExp">Expert manual</b><small>Phone copy for the experts</small></div><button class="btn small enl" data-enl="manual">Enlarge</button></div>
+        <div class="screen phonebox"><div class="phone"><span class="notch"></span><div class="scrn" id="fMan"></div></div></div>
+        <p class="fnote">A backup for the printed PDF manual.</p>
+      </section>
+      <section class="cell" id="cell-lock">
+        <div class="clab"><span class="cn">6</span><div><b id="lbl-lock">PIN screen</b><small>Any teacher screen on a new device</small></div><button class="btn small enl" data-enl="lock">Enlarge</button></div>
+        <div class="screen phonebox"><div class="phone"><span class="notch"></span><div class="scrn" id="fLock"></div></div></div>
+        <p class="fnote">Students never get past this. Demo PIN: 1234.</p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="v-setup" class="view" hidden>
+  <main class="home">
+    <section class="hero">
+      <div class="hazard"></div>
+      <div class="hero-body">
+        <div>
+          <h1>Teacher menu</h1>
+          <p>Every screen of Emergency Override starts here. Only you need this page. Students only get the waiting-team phone link and, if needed, the phone manual.</p>
+        </div>
+      </div>
+    </section>
+    <section class="card" style="margin-top:20px">
+      <h2>Open a screen</h2>
+      <div class="tiles">
+        <a class="tile" href="#panel"><b>Projector panel</b><span>Put this on the big screen. The operator plays here.</span><em>Laptop</em></a>
+        <a class="tile" href="#remote"><b>Teacher remote</b><span>Penalize loud teams from anywhere in the room.</span><em>Your phone</em></a>
+        <a class="tile" href="#team"><b>Waiting team phone</b><span>Send this link to each waiting team. They join with the code on the projector.</span><em>Student phones</em></a>
+        <a class="tile" href="#manual"><b>Expert manual, phone copy</b><span>A backup for the playing team if a printed page is missing.</span><em>Student phone</em></a>
+        <a class="tile" id="pdfLink" href="#" hidden download><b>Printable manual</b><span>The black-and-white PDF for the experts.</span><em>Print</em></a>
+        <a class="tile" href="#demo"><b>Classroom demo</b><span>Every screen side by side, to try the game yourself.</span><em>Practice</em></a>
+      </div>
+      <div class="share"><span>Link for student phones:</span><code id="teamLink"></code></div>
+    </section>
+    <div class="home-grid">
+      <section class="card">
+        <h2>Class settings</h2>
+        <div class="field"><label for="sTeams">Number of teams</label><select id="sTeams"></select></div>
+        <div class="field"><label for="sMods">Modules per round</label><select id="sMods"><option value="4">4 modules</option><option value="6">6 modules</option><option value="8">8 modules</option></select></div>
+        <div class="tybox"><p class="note" style="margin:0 0 6px">Module types to use. Each round picks at random from the checked types.</p><div id="sTypes" class="types"></div><p class="note" id="sTypeNote" style="margin:6px 0 0"></p></div>
+        <div class="field timefield"><label for="sTime">Time for each team</label>
+          <div class="timeset"><button class="btn small" data-tstep="-30" aria-label="30 seconds less">−30 s</button><input id="sTime" type="number" min="1" max="20" step="0.5" inputmode="decimal" aria-describedby="sTimeNote"><span>minutes</span><button class="btn small" data-tstep="30" aria-label="30 seconds more">+30 s</button></div>
+          <p class="note" id="sTimeNote">Any time from 1 to 20 minutes. Suggested: 4 for 4 modules, 6 for 6, 8 for 8.</p></div>
+        <div class="field offfield"><label class="offlab"><input type="checkbox" id="sOffline"><span><b>Offline mode: no phones</b><br>For days when phones can’t connect. Experts use the printed manual, waiting teams watch quietly, and there are no phone questions. Too loud buttons move onto the projector.</span></label></div>
+        <h2 style="margin-top:22px">Team names</h2>
+        <p class="note" style="margin:0 0 8px">Teams can name themselves when they join on their phone. You can change any name here.</p>
+        <div id="sNames" class="names"></div>
+        <div class="savebar"><button class="btn primary" id="sSave" disabled>Save settings</button><span id="sStatus" role="status">All settings are saved.</span></div>
+      </section>
+      <section class="card">
+        <h2>How a round works</h2>
+        <ol class="setup">
+          <li>Before you start, every waiting team taps a prediction on its phone.</li>
+          <li>When the countdown starts, predictions lock and four unit quiz questions open. Every waiting team gets exactly the same questions.</li>
+          <li>Each time a module turns green, a new watch-and-listen question opens on every phone at the same time.</li>
+          <li>When the panel is defused or explodes, all answers lock and every phone shows its results.</li>
+          <li>Talking loudly or giving hints costs a team 50 points. Tap <b>Too loud</b> on your teacher remote.</li>
+        </ol>
+        <p class="note">Settings and scores are saved in this browser. New settings take effect from the next round that hasn’t started yet.</p>
+      </section>
+    </div>
+  </main>
+</div>
+<div id="v-lock" class="view" hidden>
+  <main class="lockp">
+    <div class="hazard"></div>
+    <div class="lockcard">
+      <h1>Teacher only</h1>
+      <p>This screen is for the teacher. Enter the teacher PIN to continue.</p>
+      <input id="pinIn" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Teacher PIN">
+      <button class="btn primary" id="pinGo">Unlock</button>
+      <p class="note" id="pinMsg"></p>
+    </div>
+  </main>
+</div>
+
+<div id="views">
+<div id="v-panel" class="view" hidden>
+  <header class="bezel">
+    <div class="hazard"></div>
+    <div class="bar">
+      <div class="who"><a href="#setup">Teacher menu</a><strong id="pTeam">Team 1</strong></div>
+      <div class="joincode" id="pJoin">Join code <b id="pCode">KX4P</b></div><div class="offbadge" id="pOff" hidden>Offline mode: no phones</div>
+      <div class="right">
+        <div class="fines" id="pFines">0 <span>baht in fines</span></div>
+        <div class="ctrls">
+          <button class="btn small" id="bPause">Pause</button>
+          <button class="btn small" id="bAdd">+30 s</button>
+          <button class="btn small warn" id="bRule">Give a strike</button>
+          <button class="btn small" id="bSound">Sound on</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="console">
+    <div class="bwrapper" id="stage"></div>
+    <aside class="side" id="side"></aside>
+  </main>
+</div>
+<div id="v-manual" class="view" hidden></div>
+<div id="v-team" class="view" hidden></div>
+<div id="v-remote" class="view" hidden></div>
+</div>
+
+<a id="allBtn" class="allbtn" href="#demo" hidden>Show all six screens</a>
+<div id="flash" role="alert"><div><h2>Strike!</h2><p id="flashMsg">+500 baht fine. You lost 15 seconds.</p></div></div>
+<div id="boomfx"></div>
+<div id="toast" role="status"></div>
+<script>
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+const TH = {
+  "rules":"กฎ","rule":"กฎ","fine":"ค่าปรับ","jail":"คุก","instructions":"คำแนะนำ / คำสั่ง","trouble":"ปัญหา","keep":"เก็บไว้ / คงไว้",
+  "delay":"เลื่อน / ทำให้ช้าลง","shut":"ปิด","alarm":"สัญญาณเตือนภัย","emergency":"เหตุฉุกเฉิน","disaster":"ภัยพิบัติ",
+  "kit":"ชุดอุปกรณ์","communicate":"สื่อสาร","evacuate":"อพยพ","whistle":"นกหวีด","manual":"คู่มือ","follow":"ทำตาม",
+  "look for":"มองหา","exactly":"อย่างแม่นยำ","details":"รายละเอียด","allow":"อนุญาต",
+  "flood":"น้ำท่วม","fire":"ไฟไหม้","earthquake":"แผ่นดินไหว","storm":"พายุ","gas leak":"แก๊สรั่ว","power cut":"ไฟดับ",
+  "first aid kit":"ชุดปฐมพยาบาล","flashlight":"ไฟฉาย","radio":"วิทยุ","dust mask":"หน้ากากกันฝุ่น","water":"น้ำ",
+  "can opener":"ที่เปิดกระป๋อง","blanket":"ผ้าห่ม","stairs":"บันได","elevator":"ลิฟต์","library":"ห้องสมุด","kitchen":"ห้องครัว",
+  "floor":"ชั้น","door":"ประตู","operator":"ผู้ควบคุม","experts":"ผู้เชี่ยวชาญ","safe":"ปลอดภัย","strike":"ความผิดหนึ่งครั้ง",
+  "module":"ส่วนประกอบ","modules":"ส่วนประกอบ","explode":"ระเบิด","lever":"คันโยก","predict":"ทำนาย","defuse":"ปลดชนวน"
+};
+const v = (w, label) => { const t = TH[w.toLowerCase()]; const txt = label || w; return t ? `<span class="v" tabindex="0" role="button" data-th="${t}">${txt}</span>` : txt; };
+const VOCAB_RE = /\b(rules?|crimes?|arrest(?:ed)?|fines?|punish(?:ed|ment)?|jail|instructions?|trouble|keep|stay|bother|bring|copy|delay|lend|shut|alarm|emergency|emergencies|disasters?|kit|communicate|evacuate|whistle|manual|follow|look for|exactly|find out|places?|details|allow(?:ed)?|cost)\b/gi;
+function boldVocab(html){ return String(html).split(/(<[^>]+>)/).map(part => part.startsWith("<") ? part : part.replace(VOCAB_RE, '<b class="vb">$1</b>')).join(""); }
+
+const DIS = [
+  {k:"flood", n:"Flood", i:"🌊", scene:"Water is coming in. The street looks like a river.", clue:"water everywhere, the street is like a river", items:["whistle","radio"]},
+  {k:"fire", n:"Fire", i:"🔥", scene:"Thick smoke in the hallway. It is very hot.", clue:"smoke, very hot", items:["mask","flashlight"]},
+  {k:"earthquake", n:"Earthquake", i:"🏚️", scene:"The floor is shaking. Books are falling.", clue:"the floor is shaking, books are falling", items:["firstaid","whistle"]},
+  {k:"storm", n:"Storm", i:"🌪️", scene:"The wind is very strong. Trees are falling.", clue:"very strong wind, trees are falling", items:["radio","blanket"]},
+  {k:"gas leak", n:"Gas leak", i:"☣️", scene:"A strange smell. People are coughing.", clue:"a strange smell, people are coughing", items:["mask","water"]},
+  {k:"power cut", n:"Power cut", i:"🔌", scene:"All the lights are off. Computers stopped.", clue:"the lights are off, computers stopped", items:["flashlight","opener"]}
+];
+const ITEMS = {
+  firstaid:{n:"First aid kit", k:"first aid kit", i:"⛑️"}, whistle:{n:"Whistle", k:"whistle", i:"📯"},
+  flashlight:{n:"Flashlight", k:"flashlight", i:"🔦"}, radio:{n:"Radio", k:"radio", i:"📻"},
+  mask:{n:"Dust mask", k:"dust mask", i:"😷"}, water:{n:"Water", k:"water", i:"💧"},
+  opener:{n:"Can opener", k:"can opener", i:"🥫"}, blanket:{n:"Blanket", k:"blanket", i:"🛏️"}
+};
+const SWITCHES = [
+  {k:"keep", verb:"keep", obj:"the blue wire", label:"Keep the blue wire"},
+  {k:"shut", verb:"shut", obj:"the red valve", label:"Shut the red valve"},
+  {k:"delay", verb:"delay", obj:"the alarm", label:"Delay the alarm"}
+];
+const PERM = { red:["shut","keep"], yellow:["delay"], blue:["keep","delay"], green:["shut"] };
+const FRAMES = [
+  (vb, o) => `May I ${vb} ${o}, please?`,
+  (vb, o) => `Can I ${vb} ${o}?`,
+  (vb, o) => `Do you mind if I ${vb} ${o}?`,
+  (vb, o) => `Would it be OK if I ${vb} ${o}?`
+];
+const ROOMS = [
+  ["402",1,"green","stairs"],["315",1,"red","elevator"],["128",1,"blue","library"],["507",1,"green","kitchen"],
+  ["246",2,"red","stairs"],["619",2,"green","elevator"],["333",2,"blue","kitchen"],["184",2,"red","library"],
+  ["721",3,"blue","stairs"],["455",3,"green","library"],["290",3,"red","kitchen"],["568",3,"blue","elevator"]
+].map(r => ({n:r[0], floor:r[1], door:r[2], next:r[3]}));
+const HEX = {green:"#22B35B", red:"#E5303F", blue:"#2F7CF6", yellow:"#F2C200"};
+const BTN = { Evacuate:"green", Hold:"red", Release:"blue", Abort:"yellow" };
+const BCOL = [{c:"#D62B3A",i:"#FFFFFF"},{c:"#2F6FE0",i:"#FFFFFF"},{c:"#F2C200",i:"#1A1400"},{c:"#F2F2EE",i:"#111111"}];
+const LAMPS = ["red","yellow","green","blue"];
+const MODS = [
+  {k:"kit", n:"Supply crate"}, {k:"lock", n:"Permission lock"}, {k:"room", n:"Safe place keypad"}, {k:"button", n:"The button"},
+  {k:"fine", n:"Rule breaker"}, {k:"wires", n:"Wires"}, {k:"phone", n:"Emergency phone"}, {k:"sym", n:"Symbol keypad"}
+];
+const MODN = Object.fromEntries(MODS.map(m => [m.k, m.n]));
+const MODNAME = {kit:"supply crate", lock:"permission lock", room:"safe place keypad", button:"button", fine:"rule breaker", wires:"wires", phone:"emergency phone", sym:"symbol keypad"};
+const SAY = {
+  none:["“I can see … modules.”","“Which module first?”","“What should I do?”"],
+  kit:["“There is …”","“I can see …”","“Which items should I take?”"],
+  lock:["“The light is …”","“May I …?”","“Can I …?”"],
+  room:["“The details are …”","“The door is …”","“It’s next to the …”"],
+  button:["“The button says …”","“The light is … now.”","“When should I press it?”"],
+  fine:["“Someone is …”","“The person is a child / an adult.”","“How much is the fine?”"],
+  wires:["“There are … wires.”","“The first wire is …”","“Which wire should I cut?”"],
+  phone:["“There is an emergency!”","“Who should I call?”","“What number should I dial?”"],
+  sym:["“I can see a … and a …”","“It looks like a …”","“Which one first?”"]
+};
+const FINES = [
+  {k:"hydrant", i:"🚗", scene:"A car is parked next to a fire hydrant.", rule:"Parking next to a fire hydrant", see:"a car next to a fire hydrant", fine:1000},
+  {k:"museum", i:"📸", scene:"Someone is taking photos in a museum.", rule:"Taking photos in a museum", see:"a camera in a museum", fine:400},
+  {k:"recycle", i:"🗑️", scene:"Someone put plastic bottles in the wrong bin.", rule:"Not recycling", see:"bottles in the wrong bin", fine:200},
+  {k:"cinema", i:"🎥", scene:"Someone is filming the movie in the cinema.", rule:"Filming a movie in the cinema", see:"a video camera in the cinema", fine:2000},
+  {k:"helmet", i:"🏍️", scene:"Someone is riding a motorcycle without a helmet.", rule:"Riding without a helmet", see:"a motorcycle rider with no helmet", fine:600},
+  {k:"litter", i:"🍬", scene:"Someone dropped candy wrappers on the street.", rule:"Dropping litter", see:"rubbish on the street", fine:800}
+];
+const CALLS = [
+  {k:"fire", i:"🔥", scene:"Smoke is coming out of a house window.", who:"Fire department", num:"199", see:"smoke or fire in a building"},
+  {k:"ambulance", i:"🤕", scene:"A worker fell off a ladder. He can’t stand up.", who:"Ambulance", num:"1669", see:"someone is hurt or very sick"},
+  {k:"police", i:"👜", scene:"Someone stole a bag at the market.", who:"Police", num:"191", see:"a crime, like stealing"},
+  {k:"highway", i:"🚙", scene:"Two cars crashed on the highway. Nobody is hurt.", who:"Highway police", num:"1193", see:"a car accident on the highway, nobody hurt"},
+  {k:"tourist", i:"🧳", scene:"A tourist lost her passport. She doesn’t speak Thai.", who:"Tourist police", num:"1155", see:"a tourist needs help"},
+  {k:"disaster", i:"🌊", scene:"A flood is coming into the village.", who:"Disaster hotline", num:"1784", see:"a flood, storm or other disaster"}
+];
+const WIRECOL = {red:"#D62B3A", blue:"#2F6FE0", white:"#F4F4F0", yellow:"#F2C200", black:"#1A1A1A"};
+const WIRE_RULES = [
+  "If there are no red wires, cut the second wire.",
+  "If the last wire is white, cut the last wire.",
+  "If there is more than one blue wire, cut the last blue wire.",
+  "If none of these rules is true, cut the first wire."
+];
+function wireAnswer(w){ const n = w.length; if (!w.includes("red")) return 1; if (w[n - 1] === "white") return n - 1; if (w.filter(c => c === "blue").length > 1) return w.lastIndexOf("blue"); return 0; }
+const ORD = ["first","second","third","fourth","fifth"];
+const SYM = {
+  star:'<polygon points="20,3 24.7,14.6 37,15.4 27.5,23.3 30.5,35.5 20,28.8 9.5,35.5 12.5,23.3 3,15.4 15.3,14.6"/>',
+  moon:'<path d="M26 4a16 16 0 1 0 10 26A13 13 0 0 1 26 4z"/>',
+  heart:'<path d="M20 35 6 21a8 8 0 0 1 14-10 8 8 0 0 1 14 10z"/>',
+  drop:'<path d="M20 3c6 10 12 16 12 23a12 12 0 0 1-24 0c0-7 6-13 12-23z"/>',
+  lightning:'<polygon points="23,2 7,23 18,23 15,38 33,15 22,15"/>',
+  arrow:'<polygon points="20,3 36,20 26,20 26,37 14,37 14,20 4,20"/>',
+  house:'<polygon points="20,4 37,19 32,19 32,36 8,36 8,19 3,19"/>',
+  cross:'<polygon points="15,4 25,4 25,15 36,15 36,25 25,25 25,36 15,36 15,25 4,25 4,15 15,15"/>',
+  triangle:'<polygon points="20,4 37,35 3,35"/>',
+  diamond:'<polygon points="20,2 36,20 20,38 4,20"/>',
+  ring:'<path fill-rule="evenodd" d="M20 4a16 16 0 1 0 .01 0zM20 11a9 9 0 1 1-.01 0z"/>',
+  flag:'<path d="M8 3h4v34H8zM12 5h22l-6 8 6 8H12z"/>'
+};
+const SYMCOLS = [
+  ["star","moon","heart","drop","lightning","arrow"],
+  ["house","heart","cross","star","triangle","diamond"],
+  ["ring","flag","drop","diamond","moon","house"]
+];
+const symSVG = (n, size) => `<svg viewBox="0 0 40 40" width="${size || 40}" height="${size || 40}" fill="currentColor" aria-hidden="true">${SYM[n]}</svg>`;
+/* Unit 6 quiz bank: the first option is always the correct one (options get shuffled) */
+const QBANK = [
+  {q:"What does “evacuate” mean?", o:["To move from a place of danger to a safer place","To exchange information with someone","A loud noise that warns people"]},
+  {q:"Choose the negative answer to “Do you mind if I open the window?”", o:["I would rather you didn’t.","I don’t mind.","Sure, feel free."]},
+  {q:"If you park your car here, you ___ a fine.", o:["will get","got","getting"]},
+  {q:"Please ___ the window. It’s too cold in here.", o:["shut","lend","copy"]},
+  {q:"When you heat water to 100 degrees Celsius, it ___.", o:["boils","boiled","will boiling"]},
+  {q:"What does “manual” mean?", o:["Operated by hand, not automatically","A set of tools for a purpose","Completely correct"]},
+  {q:"How much water does each person need every day in an emergency kit?", o:["One gallon","One cup","Ten gallons"]},
+  {q:"Choose the positive answer to “Would it be OK if I stay late?”", o:["Yes, that’d be OK.","I don’t think that’s OK.","No, you cannot."]},
+  {q:"Could you ___ me five dollars? I want to buy a drink.", o:["lend","bother","delay"]},
+  {q:"Why should you keep a whistle in your kit?", o:["To signal for help","To open canned food","To filter the air"]},
+  {q:"What does “details” mean?", o:["Specific facts and information about something","A building, area or town","To try and find something"]},
+  {q:"If you take pictures in the museum, you will be in ___.", o:["trouble","instructions","a kit"]},
+  {q:"Which word means “to give permission”?", o:["allow","punish","delay"]},
+  {q:"If they don’t study English, they ___ the test.", o:["won’t pass","didn’t pass","not passing"]},
+  {q:"What does “disaster” mean?", o:["An unexpected event that causes a lot of damage","A set of tools or supplies","A small tube that makes a loud sound"]},
+  {q:"What does “communicate” mean?", o:["To exchange information, news or ideas","To move to a safer place","To try and find something"]},
+  {q:"What does “kit” mean?", o:["A set of tools or supplies for a purpose","A loud noise that warns people","A building or area"]},
+  {q:"What does “follow” mean?", o:["To move behind someone or something","To give permission","To get information"]},
+  {q:"What does “find out” mean?", o:["To get information about something","To move behind someone","Completely correct"]},
+  {q:"What does “exactly” mean?", o:["Completely correct","Operated by hand","Specific facts and information"]},
+  {q:"What does “cost” mean?", o:["The amount of money needed to buy something","A building, area or town","To try and see something"]},
+  {q:"I don’t want to ___ you, but can I use your phone?", o:["bother","bring","shut"]},
+  {q:"Let’s ___ the meeting until tomorrow. I’m too busy today.", o:["delay","lend","copy"]},
+  {q:"Hey, Will. Can I ___ your notes? I missed class this morning.", o:["copy","punish","stay"]},
+  {q:"I will ___ in the library until my mom picks me up.", o:["stay","shut","lend"]},
+  {q:"If he is caught, he will have to be ___.", o:["punished","punishing","punish"]},
+  {q:"If you get caught taking pictures, they will tell you to ___ the photos.", o:["delete","bring","keep"]},
+  {q:"Which sentence is first conditional?", o:["If it rains, we will stay inside.","If it rains, we stay inside.","If it rained, we stayed inside."]},
+  {q:"Which sentence is zero conditional?", o:["If you mix yellow and red, you get orange.","If you mix yellow and red, you will get orange.","You mixed yellow and red."]},
+  {q:"If you eat too much, you ___ sick.", o:["will feel","felt","feeling"]},
+  {q:"Which food is good for an emergency kit?", o:["Canned food","Bananas","Ice cream"]},
+  {q:"Where should you keep your home emergency kit?", o:["Somewhere easy to reach quickly","In the refrigerator","At a friend’s house"]},
+  {q:"Why do you need a dust mask in your kit?", o:["To help filter the air","To signal for help","To open cans"]},
+  {q:"In the family car, you should also keep…", o:["A warm blanket for each person","A big TV","Your school books"]},
+  {q:"“May I bring my friend on vacation?” Choose a polite no.", o:["I don’t think that’s a good idea.","Of course, you can.","Sure, feel free."]},
+  {q:"Which prefix means “not”? (unsafe, uninjured)", o:["un-","re-","pre-"]},
+  {q:"Which prefix means “again”? (review, renew)", o:["re-","un-","pre-"]},
+  {q:"Someone says, “If you park here, you will get a fine.” What do they mean?", o:["You shouldn’t park here.","You should park here.","Parking here is free."]}
+];
+
+
+let S = store.get("eo-settings", {teams:6, roundSec:240, sound:true, v:2});
+if (S.round == null) S.round = 0;
+if (S.v !== 2){ S.roundSec = 240; S.v = 2; store.set("eo-settings", S); }
+if (![4,6,8].includes(S.modCount)) S.modCount = 4;
+if (typeof S.offline !== "boolean") S.offline = false;
+S.roundSec = Math.min(1200, Math.max(60, Math.round(+S.roundSec || 240)));
+if (!Array.isArray(S.modTypes) || !S.modTypes.length) S.modTypes = ["kit","lock","room","button","fine","wires","phone","sym"];
+const DEFAULT_VIEW = "demo";
+const PDF_HREF = "expert-manual-print.pdf";
+const TEACHER_PIN = "1234"; // change this to your own PIN
+const PIN_HINT = false;
+const LOCKED_VIEWS = ["setup","panel","remote","demo"];
+let SC = store.get("eo-scores", []);
+function fixScores(){
+  while (SC.length < S.teams) SC.push({best:null, quiz:0, pen:0});
+  if (SC.length > S.teams) SC.length = S.teams;
+  SC.forEach(s => { if (s.bonus){ s.quiz = (s.quiz || 0) + s.bonus; delete s.bonus; } s.quiz = s.quiz || 0; s.pen = s.pen || 0; });
+  if (JSON.stringify(store.get("eo-scores", null)) !== JSON.stringify(SC)) store.set("eo-scores", SC);
+}
+fixScores();
+const nm = i => (SC[i] && SC[i].name) || "Team " + (i + 1);
+function setName(t, name){ if (!SC[t]) return; const n = String(name || "").trim().slice(0, 20); SC[t].name = n || undefined; store.set("eo-scores", SC); updateHeader(); renderSide(); if (G.phase !== "playing") renderStage(); }
+const total = i => (SC[i].best || 0) + SC[i].quiz + SC[i].pen;
+const played = i => SC[i].best != null || SC[i].quiz !== 0 || SC[i].pen !== 0;
+const makeCode = () => { const c = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let s = ""; for (let i = 0; i < 4; i++) s += pick(c.split("")); return s; };
+let CODE = store.get("eo-code", null) || makeCode(); store.set("eo-code", CODE);
+
+/* SOUND */
+let AC = null;
+function ac(){ if (!S.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); return AC; } catch(e){ return null; } }
+function tone(f, d, type, vol, when, slideTo){
+  const a = ac(); if (!a) return; const t = a.currentTime + (when || 0);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || "square"; o.frequency.setValueAtTime(f, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + d);
+  g.gain.setValueAtTime(vol || .08, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .02);
+}
+function noise(d, vol, freq){
+  const a = ac(); if (!a) return;
+  const b = a.createBuffer(1, Math.floor(a.sampleRate * d), a.sampleRate); const ch = b.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 2);
+  const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq || 800;
+  const g = a.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(a.destination); s.start();
+}
+const SFX = {
+  tick(fast){ tone(fast ? 1500 : 1100, .035, "square", .035); },
+  alarm(){ for (let i = 0; i < 3; i++){ tone(660, .22, "sawtooth", .06, i * .44, 990); tone(990, .22, "sawtooth", .06, i * .44 + .22, 660); } },
+  ok(){ [523,659,784].forEach((f,i) => tone(f, .14, "triangle", .12, i * .07)); },
+  clear(){ [523,659,784,1047].forEach((f,i) => tone(f, .2, "triangle", .13, i * .09)); },
+  buzz(){ tone(110, .45, "sawtooth", .12); tone(117, .45, "square", .05); },
+  cash(){ tone(1760, .08, "square", .05, .4); tone(2637, .28, "square", .05, .48); },
+  boom(){ noise(1.8, .9, 600); tone(48, 1.4, "sine", .6); tone(90, .6, "sawtooth", .2); },
+  win(){ [392,523,659,784,659,784,1047].forEach((f,i) => tone(f, .22, "triangle", .13, i * .12)); },
+  click(){ tone(800, .03, "square", .04); },
+  ping(){ tone(1320, .09, "sine", .08); tone(1760, .12, "sine", .06, .09); }
+};
+
+/* TOOLTIPS */
+document.addEventListener("click", e => {
+  const t = e.target.closest(".v");
+  document.querySelectorAll(".v.open").forEach(x => { if (x !== t) x.classList.remove("open"); });
+  if (t) t.classList.toggle("open");
+});
+document.addEventListener("keydown", e => {
+  const t = e.target.closest && e.target.closest(".v");
+  if (t && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); t.classList.toggle("open"); }
+});
+
+/* 7-SEGMENT TIMER */
+const SEG = {0:"abcdef",1:"bc",2:"abdeg",3:"abcdg",4:"bcfg",5:"acdfg",6:"acdefg",7:"abc",8:"abcdefg",9:"abcdfg"};
+const SR = {a:[12,4,36,9],b:[47,12,9,34],c:[47,54,9,34],d:[12,87,36,9],e:[4,54,9,34],f:[4,12,9,34],g:[12,45.5,36,9]};
+function digitSVG(d, x){ return Object.keys(SR).map(k => { const r = SR[k]; return `<rect x="${x + r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="3" fill="${SEG[d].includes(k) ? "var(--seg-on)" : "var(--seg-off)"}"/>`; }).join(""); }
+function timerSVG(ms){
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const str = String(Math.floor(s / 60)).padStart(2, "0") + String(s % 60).padStart(2, "0");
+  const xs = [0, 64, 148, 212];
+  let out = str.split("").map((c, i) => digitSVG(+c, xs[i])).join("");
+  out += `<circle cx="134" cy="32" r="6" fill="var(--seg-on)"/><circle cx="130" cy="68" r="6" fill="var(--seg-on)"/>`;
+  return `<svg viewBox="0 0 284 100" role="img" aria-label="${fmt(ms)} left"><g transform="translate(12 0) skewX(-6)">${out}</g></svg>`;
+}
+
+/* GAME STATE */
+let G = {phase:"ready", team:0, solved:{}, strikes:0, endsAt:0, left:S.roundSec * 1000, fines:0, p:null, picked:[], wrong:null, on:{}, asking:null, code:"", lamp:"red", focus:"none", lastHalf:null, lastT:"", fineAmt:0, cut:{}, dial:"", symPressed:[], asks:[], qs:[], answers:{}, real:{}, results:null, loud:null, loudLog:[], lastSolved:null};
+let lampTimer = null;
+let PENDING_TEAMS = null;
+
+function pickMods(){
+  let types = (S.modTypes || MODS.map(m => m.k)).filter(k => MODN[k]);
+  const count = S.modCount || 4;
+  if (types.length < count) types = types.concat(shuffle(MODS.map(m => m.k).filter(k => !types.includes(k))).slice(0, count - types.length));
+  const chosen = shuffle(types).slice(0, count);
+  return MODS.map(m => m.k).filter(k => chosen.includes(k));
+}
+function makePuzzle(){
+  const fr = shuffle(FRAMES);
+  const nW = 3 + Math.floor(Math.random() * 3);
+  const col = Math.floor(Math.random() * 3);
+  const symPick = shuffle(SYMCOLS[col]).slice(0, 4);
+  return {
+    mods: shuffle(pickMods()),
+    d:pick(DIS), light:pick(Object.keys(PERM)), frames:{keep:fr[0], shut:fr[1], delay:fr[2]}, room:pick(ROOMS), btn:pick(Object.keys(BTN)), bcol:pick(BCOL), items:shuffle(Object.keys(ITEMS)),
+    fine:pick(FINES), child:Math.random() < .4,
+    wires:Array.from({length:nW}, () => pick(Object.keys(WIRECOL))),
+    call:pick(CALLS),
+    sym:{col, shown:shuffle(symPick), order:SYMCOLS[col].filter(x => symPick.includes(x))}
+  };
+}
+const fineDue = p => p.child ? p.fine.fine / 2 : p.fine.fine;
+function buildQuestions(){
+  if (S.offline) return [];
+  const r = S.round, p = G.p;
+  const mk = (id, b) => { const order = shuffle(b.o.map((_, i) => i)); return {id, kind:"Unit quiz", pts:10, unlock:"start", text:b.q, opts:order.map(i => b.o[i]), ans:order.indexOf(0)}; };
+  const four = (right, pool) => { const o = shuffle([right, ...shuffle([...new Set(pool)].filter(x => x !== right)).slice(0, 3)]); return {opts:o, ans:o.indexOf(right)}; };
+  const L = (id, unlock, text, extra) => Object.assign({id, kind:"Watch and listen", pts:15, unlock, text}, extra);
+  const pair = d => d.items.map(k => ITEMS[k].n.toLowerCase()).join(" and ");
+  const wa = wireAnswer(p.wires);
+  const fineAmts = FINES.flatMap(f => [f.fine, f.fine / 2]).map(x => x.toLocaleString() + " baht");
+  const per = {
+    kit:[L("kit1","kit","What disaster did the operator describe?", four(p.d.n, DIS.map(d => d.n))), L("kit2","kit","Which two items did the experts tell the operator to take?", four(pair(p.d), DIS.map(pair)))],
+    lock:[L("lock1","lock","The operator asked about a lever. What did the experts answer?", {opts:["Yes, they allowed it","No, they refused"], ans:"firstask"}), L("lock2","lock","What color was the warning light?", four(cap(p.light), LAMPS.map(cap)))],
+    room:[L("room1","room","Which room was the safe place?", four(p.room.n, ROOMS.map(x => x.n))), L("room2","room","What color was the door of the safe place?", four(cap(p.room.door), ["Green","Red","Blue"]))],
+    button:[L("btn1","button","What word was on the big button?", four(p.btn, Object.keys(BTN))), L("btn2","button","What color did the light strip need to be?", four(cap(BTN[p.btn]), LAMPS.map(cap)))],
+    fine:[L("fine1","fine","What rule did the person break?", four(p.fine.rule, FINES.map(f => f.rule))), L("fine2","fine","How much was the fine?", four(fineDue(p).toLocaleString() + " baht", fineAmts))],
+    wires:[L("wire1","wires","How many wires were there?", four(p.wires.length + " wires", ["3 wires","4 wires","5 wires"])), L("wire2","wires","Which wire did the experts tell the operator to cut?", four("The " + ORD[wa] + " wire", ORD.slice(0, p.wires.length).map(o => "The " + o + " wire")))],
+    phone:[L("call1","phone","Who did the operator call?", four(p.call.who, CALLS.map(c => c.who))), L("call2","phone","What number did the operator dial?", four(p.call.num, CALLS.map(c => c.num)))],
+    sym:[L("sym1","sym","Which symbol did the operator press first?", four(cap(p.sym.order[0]), p.sym.order.map(cap))), L("sym2","sym","Which symbol did the operator press last?", four(cap(p.sym.order[3]), p.sym.order.map(cap)))]
+  };
+  const listen = [];
+  p.mods.forEach(k => { if (p.mods.length === 4) listen.push(...per[k]); else listen.push(pick(per[k])); });
+  const bank = n => QBANK[(r * 4 + n) % QBANK.length];
+  return [
+    {id:"p", kind:"Prediction", pts:20, unlock:"ready", text:"", opts:["Yes, with zero strikes","Yes, with one or two strikes","No, it will explode"], ans:"predict"},
+    mk("q1", bank(0)), mk("q2", bank(1)), ...listen, mk("q3", bank(2)), mk("q4", bank(3))
+  ];
+}
+function qText(q){
+  if (q.id === "p") return `Will ${nm(G.team)} defuse the panel?`;
+  if (q.id === "lock1" && G.asks.length){ const a = G.asks[0]; const s = SWITCHES.find(x => x.k === a.k); return `The operator asked, “${G.p.frames[a.k](s.verb, s.obj)}” What did the experts answer?`; }
+  return q.text;
+}
+function unlockedNow(q){ if (q.unlock === "ready") return true; if (q.unlock === "start") return G.phase !== "ready"; return !!G.solved[q.unlock]; }
+function resolve(q){
+  if (q.ans === "predict") return G.phase === "won" ? (G.strikes === 0 ? 0 : 1) : (G.phase === "lost" ? 2 : null);
+  if (q.ans === "firstask") return G.asks.length ? (G.asks[0].yes ? 0 : 1) : null;
+  return q.ans;
+}
+function answerableNow(q){ return q.id === "p" ? G.phase === "ready" : (G.phase === "playing" && unlockedNow(q)); }
+function waitingTeams(cur){ const out = []; for (let i = 1; i < S.teams; i++) out.push((cur + i) % S.teams); return out; }
+
+function newRound(){
+  stopLamp();
+  if (PENDING_TEAMS != null){ S.teams = PENDING_TEAMS; PENDING_TEAMS = null; store.set("eo-settings", S); fixScores(); if (G.team >= S.teams) G.team = 0; }
+  S.round++; store.set("eo-settings", S);
+  Object.assign(G, {phase:"ready", solved:{}, strikes:0, fines:0, left:S.roundSec * 1000, p:makePuzzle(), picked:[], wrong:null, on:{}, asking:null, code:"", focus:"none", lastHalf:null, asks:[], answers:{}, real:{}, results:null, loud:null, loudLog:[], lastSolved:null, fineAmt:0, cut:{}, dial:"", symPressed:[]});
+  G.lamp = pick(LAMPS);
+  G.qs = buildQuestions();
+  renderPanel();
+}
+function remaining(){ return G.phase === "playing" ? G.endsAt - Date.now() : G.left; }
+function start(){ ac(); G.phase = "playing"; G.endsAt = Date.now() + G.left; startLamp(); SFX.alarm(); renderPanel(); }
+function togglePause(){
+  if (G.phase === "playing"){ G.left = G.endsAt - Date.now(); G.phase = "paused"; }
+  else if (G.phase === "paused"){ G.endsAt = Date.now() + G.left; G.phase = "playing"; }
+  renderPanel();
+}
+function strike(reason){
+  if (G.phase !== "playing") return;
+  G.strikes++; G.fines += 500; G.endsAt -= 15000;
+  SFX.buzz(); SFX.cash();
+  if (G.strikes >= 3 || G.endsAt - Date.now() <= 0){ explode(G.strikes >= 3 ? "strikes" : "time"); return; }
+  $("#flashMsg").textContent = reason + " +500 baht fine. −15 seconds. Strike " + G.strikes + " of 3.";
+  const f = $("#flash"); f.classList.add("show"); clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove("show"), 1500);
+  renderStage(); updateHeader();
+}
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 1400); }
+function solve(k){
+  G.solved[k] = true; G.lastSolved = k; SFX.clear();
+  if (G.p.mods.every(k => G.solved[k])){ toast("All modules safe! Answers are locked."); return win(); }
+  toast(MODN[k] + " is safe! New question on the phones.");
+  renderStage(); renderSide();
+}
+function gradeRound(){
+  G.results = {};
+  waitingTeams(G.team).forEach(t => {
+    let sum = 0;
+    const items = G.qs.map(q => {
+      const un = unlockedNow(q) && !(G.phase === "won" && q.unlock === G.lastSolved), c = resolve(q), pk = G.answers[t] ? G.answers[t][q.id] : undefined;
+      const ok = un && c != null && pk === c; const pts = ok ? q.pts : 0; sum += pts;
+      return {id:q.id, pick:pk, c, ok, un, pts};
+    });
+    SC[t].quiz += sum; G.results[t] = {items, total:sum};
+  });
+  store.set("eo-scores", SC);
+}
+function win(){
+  const left = Math.max(0, G.endsAt - Date.now());
+  G.left = left; G.phase = "won"; stopLamp();
+  G.score = Math.max(0, Math.ceil(left / 1000) * 10 - G.fines / 5);
+  const sc = SC[G.team]; sc.best = Math.max(sc.best == null ? 0 : sc.best, G.score);
+  gradeRound(); SFX.win(); renderPanel();
+}
+function explode(why){
+  G.left = why === "time" ? 0 : Math.max(0, G.endsAt - Date.now());
+  G.phase = "lost"; G.why = why; stopLamp();
+  const sc = SC[G.team]; if (sc.best == null) sc.best = 0;
+  gradeRound();
+  $("#flash").classList.remove("show");
+  SFX.boom();
+  const fx = $("#boomfx"); fx.classList.add("show"); setTimeout(() => fx.classList.remove("show"), 380);
+  renderPanel();
+  const b = document.querySelector(".bomb"); if (b) b.classList.add("shake");
+}
+function startLamp(){
+  stopLamp();
+  lampTimer = setInterval(() => {
+    if (G.phase !== "playing") return;
+    G.lamp = pick(LAMPS.filter(c => c !== G.lamp));
+    const el = $("#strip"); if (el){ el.style.setProperty("--lc", HEX[G.lamp]); $("#stripTxt").textContent = cap(G.lamp); }
+  }, 1400);
+}
+function stopLamp(){ if (lampTimer){ clearInterval(lampTimer); lampTimer = null; } }
+
+/* PENALTIES (sent from the teacher remote) */
+function loud(t){
+  if (!SC[t]) return;
+  SC[t].pen -= 50; store.set("eo-scores", SC);
+  G.loud = {team:t, at:Date.now()}; G.loudLog.unshift({team:t, at:Date.now()}); G.loudLog = G.loudLog.slice(0, 8);
+  SFX.buzz(); toast(nm(t) + " too loud: −50"); renderSide();
+}
+function undoLoud(){
+  const last = G.loudLog.shift(); if (!last) return;
+  SC[last.team].pen += 50; store.set("eo-scores", SC);
+  if (G.loud && G.loud.at === last.at) G.loud = null;
+  toast("Penalty undone for " + nm(last.team)); renderSide();
+}
+
+/* ANSWERS + SIMULATED TEAMS */
+function recordAnswer(t, round, qid, i, bot){
+  if (round !== S.round) return;
+  const q = G.qs.find(x => x.id === qid); if (!q || !answerableNow(q)) return;
+  if (t === G.team) return;
+  G.answers[t] = G.answers[t] || {}; G.answers[t][qid] = i;
+  if (!bot) G.real[t] = true;
+  renderSide();
+}
+function botTick(){
+  if (VIEW !== "demo" || S.offline || !(G.phase === "ready" || G.phase === "playing")) return;
+  waitingTeams(G.team).forEach(t => {
+    if (G.real[t] || t === phoneTeamHere()) return;
+    if (Math.random() > .014) return;
+    const open = G.qs.filter(q => answerableNow(q) && !(G.answers[t] && G.answers[t][q.id] != null));
+    if (!open.length) return;
+    const q = pick(open); let i;
+    const c = resolve(q);
+    if (q.id === "p" || c == null) i = Math.floor(Math.random() * q.opts.length);
+    else i = Math.random() < .7 ? c : pick(q.opts.map((_, k) => k).filter(k => k !== c));
+    recordAnswer(t, S.round, q.id, i, true);
+  });
+}
+
+setInterval(() => {
+  botTick();
+  if (G.phase !== "playing") return;
+  const ms = G.endsAt - Date.now();
+  if (ms <= 0){ explode("time"); return; }
+  const half = Math.ceil(ms / 500);
+  if (half !== G.lastHalf){ G.lastHalf = half; if (ms <= 30000) SFX.tick(true); else if (half % 2 === 0) SFX.tick(false); }
+  updateTimer();
+}, 100);
+
+/* SHARED STATE FOR PHONES (same page, or other tabs of this page) */
+let PUB = null;
+let LINKED = false, LINK_WAIT = 0;
+function notLinkedHTML(who){
+  const waited = Date.now() - LINK_WAIT > 3000;
+  return `<div class="tp"><div class="tp-top"><div class="tp-team">${who}</div></div><div class="join">
+    <h2>${waited ? "Can’t reach the projector" : "Connecting to the projector…"}</h2>
+    <p>${waited ? "This screen can’t find the projector panel. Ask your teacher." : "Please wait a moment."}</p>
+    ${waited ? `<p class="note">Teacher: this screen only connects when the projector panel is open in another tab of the same browser. Phones on their own devices need the Firebase connection described in the README.</p>` : ""}
+  </div></div>`;
+}
+const CH = (() => { try { return new BroadcastChannel("eo-classroom"); } catch(e){ return null; } })();
+let VIEW = "demo";
+const panelHere = () => VIEW === "demo" || VIEW === "panel";
+const phoneHere = () => VIEW === "demo" || VIEW === "team";
+const remoteHere = () => VIEW === "demo" || VIEW === "remote";
+function snapshot(){
+  const counts = {};
+  waitingTeams(G.team).forEach(t => { const open = G.qs.filter(q => unlockedNow(q)).map(q => q.id); counts[t] = {done: open.filter(id => G.answers[t] && G.answers[t][id] != null).length, of: open.length}; });
+  return {phase:G.phase, team:G.team, teams:S.teams, round:S.round, endsAt:G.endsAt, left:G.left, strikes:G.strikes, solved:Object.assign({}, G.solved), why:G.why,
+    mods:G.p.mods, qs:G.qs.map(q => ({id:q.id, kind:q.kind, pts:q.pts, unlock:q.unlock, text:qText(q), opts:q.opts, un:unlockedNow(q)})),
+    offline:!!S.offline, results:G.results, counts, totals:SC.map((_, i) => total(i)), names:SC.map((_, i) => nm(i)), loud:G.loud, loudLog:G.loudLog, code:CODE};
+}
+function publish(){
+  if (!panelHere()) return;
+  PUB = snapshot();
+  if (CH && VIEW !== "demo") try { CH.postMessage({t:"state", s:PUB}); } catch(e){}
+  if (phoneHere()) renderTeam();
+  if (remoteHere()) renderRemote();
+}
+if (CH) CH.onmessage = e => {
+  const m = e.data || {};
+  if (VIEW === "demo") return;
+  if (m.t === "state" && !panelHere()){ LINKED = true; PUB = m.s; if (phoneHere()) renderTeam(); if (remoteHere()) renderRemote(); }
+  if (m.t === "loud" && panelHere()) loud(m.team);
+  if (m.t === "undo" && panelHere()) undoLoud();
+  if (m.t === "name" && panelHere()) setName(m.team, m.name);
+  if (m.t === "answer" && panelHere()) recordAnswer(m.team, m.round, m.q, m.i);
+  if (m.t === "hello" && panelHere()) publish();
+};
+
+/* PANEL RENDER */
+function updateTimer(){
+  const el = $("#tdisp"); if (!el) return;
+  const ms = remaining(); const key = fmt(ms);
+  if (key !== G.lastT){ el.innerHTML = timerSVG(ms); G.lastT = key; }
+  el.classList.toggle("low", G.phase === "playing" && ms <= 30000);
+}
+function updateHeader(){
+  $("#pTeam").textContent = nm(G.team);
+  $("#pCode").textContent = CODE;
+  $("#pFines").innerHTML = G.fines.toLocaleString() + " <span>baht in fines</span>";
+  $("#bPause").textContent = G.phase === "paused" ? "Resume" : "Pause";
+  $("#bPause").disabled = !(G.phase === "playing" || G.phase === "paused");
+  $("#bRule").disabled = G.phase !== "playing";
+  $("#bAdd").disabled = !(G.phase === "playing" || G.phase === "paused");
+  $("#pJoin").hidden = !!S.offline; $("#pOff").hidden = !S.offline;
+  $("#bSound").textContent = S.sound ? "Sound on" : "Sound off";
+  const le = $("#lblExp"); if (le) le.textContent = "Expert manual: " + nm(G.team);
+}
+function renderPanel(){ if (!G.p){ G.p = makePuzzle(); G.qs = buildQuestions(); } updateHeader(); renderStage(); renderSide(); }
+
+function modShell(k, label, inner){
+  const solved = !!G.solved[k];
+  return `<section class="mod ${solved ? "solved" : ""}" data-mod="${k}" aria-label="${label}${solved ? ", solved" : ""}">
+    <span class="mlabel">${label}</span><span class="led" aria-hidden="true"></span>${inner}${solved ? `<span class="solvedtag">Safe</span>` : ""}</section>`;
+}
+function modHTML(k){
+  const p = G.p;
+  if (k === "kit") return modShell(k, "Supply crate", `
+      <div class="crt"><div class="dis" aria-hidden="true">${p.d.i}</div><p>${p.d.scene}</p></div>
+      <div class="keys">${p.items.map(it => `<button class="cap ${G.picked.includes(it) ? "packed" : ""} ${G.wrong === it ? "wrong" : ""}" data-item="${it}"><span class="em" aria-hidden="true">${ITEMS[it].i}</span>${ITEMS[it].n}</button>`).join("")}</div>
+      <div class="minileds">Packed <i class="${G.picked.length > 0 ? "on" : ""}"></i><i class="${G.picked.length > 1 ? "on" : ""}"></i></div>`);
+  if (k === "lock"){
+    let ask = "";
+    if (G.asking){
+      const s = SWITCHES.find(x => x.k === G.asking);
+      ask = `<div class="ask"><p>Ask your experts out loud:</p><p class="bubble">“${p.frames[s.k](s.verb, s.obj)}”</p>
+        <div class="row"><button class="btn primary" data-ans="yes">They said yes</button><button class="btn" data-ans="no">They said no</button></div></div>`;
+    }
+    return modShell(k, "Permission lock", `
+      <div class="lockrow"><div class="bulb" style="--lc:${HEX[p.light]}" aria-hidden="true"></div><div class="bulbtxt">Warning light<b>${cap(p.light)}</b></div></div>
+      <div class="levers">${SWITCHES.map(s => `<button class="lever ${G.on[s.k] ? "on" : ""} ${G.asking === s.k ? "asking" : ""}" data-sw="${s.k}" aria-pressed="${!!G.on[s.k]}"><span class="track"><span class="handle"></span></span><span class="tape">${s.label}</span></button>`).join("")}</div>
+      <button class="cap wide" data-act="lock">Lock the levers</button>${ask}`);
+  }
+  if (k === "room"){
+    const r = p.room;
+    return modShell(k, "Safe place keypad", `
+      <div class="lcd">FLOOR ${r.floor}<br>DOOR ${r.door.toUpperCase()}<span class="sw" style="background:${HEX[r.door]}"></span><br>NEXT TO ${r.next.toUpperCase()}</div>
+      <div class="codebox" aria-label="Room code">${(G.code + "___").slice(0, 3)}</div>
+      <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button class="cap" data-key="${n}">${n}</button>`).join("")}<button class="cap sm" data-key="clr">Clear</button><button class="cap" data-key="0">0</button><button class="cap ent" data-key="ok">Enter</button></div>`);
+  }
+  if (k === "button") return modShell(k, "The button", `
+      <div class="bbox"><button class="bigbtn" style="--bc:${p.bcol.c};--bci:${p.bcol.i}" data-act="press">${p.btn}</button>
+      <div class="stripcol"><div class="strip" id="strip" style="--lc:${HEX[G.lamp]}"></div><span id="stripTxt">${cap(G.lamp)}</span></div></div>`);
+  if (k === "fine") return modShell(k, "Rule breaker", `
+      <div class="crt"><div class="dis" aria-hidden="true">${p.fine.i}</div><p>${p.fine.scene}</p></div>
+      <div class="person">${p.child ? "🧒 Person: child" : "🧑 Person: adult"}</div>
+      <div class="money" aria-label="Fine amount">${G.fineAmt.toLocaleString()} ฿</div>
+      <div class="pad">${[["+1000",1000],["+100",100],["−100",-100]].map(([t, v]) => `<button class="cap sm" data-fine="${v}">${t}</button>`).join("")}<button class="cap sm" data-fine="0">Reset</button><button class="cap ent" data-act="issue" style="grid-column:span 2">Issue fine</button></div>`);
+  if (k === "wires"){
+    const n = p.wires.length;
+    return modShell(k, "Wires", `
+      <div class="wires">${p.wires.map((c, i) => `<button class="wire ${G.cut[i] ? "cut" : ""}" data-wire="${i}" aria-label="${ORD[i]} wire, ${c}${G.cut[i] ? ", cut" : ""}"><span class="wn">${i + 1}</span><span class="term"></span><span class="wl" style="--wc:${WIRECOL[c]}"></span><span class="wr" style="--wc:${WIRECOL[c]}"></span><span class="term"></span></button>`).join("")}</div>
+      <p class="hint">${n} wires. Tap a wire to cut it.</p>`);
+  }
+  if (k === "phone") return modShell(k, "Emergency phone", `
+      <div class="lcd small"><span aria-hidden="true">${p.call.i}</span> ${p.call.scene}</div>
+      <div class="codebox" aria-label="Number dialed">${G.dial || "&nbsp;"}</div>
+      <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button class="cap" data-dial="${n}">${n}</button>`).join("")}<button class="cap sm" data-dial="clr">Clear</button><button class="cap" data-dial="0">0</button><button class="cap ent" data-dial="call">Call</button></div>`);
+  if (k === "sym") return modShell(k, "Symbol keypad", `
+      <div class="syms">${p.sym.shown.map(n => `<button class="cap symb ${G.symPressed.includes(n) ? "packed" : ""} ${G.wrong === n ? "wrong" : ""}" data-sym="${n}" aria-label="${n}">${symSVG(n, 46)}</button>`).join("")}</div>
+      <div class="minileds">Pressed ${[0,1,2,3].map(i => `<i class="${G.symPressed.length > i ? "on" : ""}"></i>`).join("")}</div>`);
+  return "";
+}
+function renderStage(){
+  const p = G.p, T = esc(nm(G.team)), M = p.mods.length;
+  const timerMod = `<section class="mod" aria-label="Timer"><span class="mlabel">Timer</span>
+      <div class="tdisp" id="tdisp">${timerSVG(remaining())}</div>
+      <div class="slab">Strikes</div>
+      <div class="strikes">${[0,1,2].map(i => `<span class="strike ${i < G.strikes ? "on" : ""}">✕</span>`).join("")}</div></section>`;
+  const comms = `<section class="mod" aria-label="Speaking helper"><span class="mlabel">Comms radio</span>
+      <div class="grille" aria-hidden="true"></div>
+      <div class="radio"><b>Operator, say:</b>${SAY[G.focus].map(x => `<p>${x}</p>`).join("")}</div>
+      <div class="minileds"><i class="on alarmled"></i> Ask before you touch anything!</div></section>`;
+  const top = `<div class="casetop" aria-hidden="true"><span class="battery"></span><span class="battery"></span><span class="serial"><small>Serial</small>ER-6${String(G.team + 1).padStart(2, "0")}K</span><span class="indic"><i></i>ALARM</span><span class="tapeband"></span></div>`;
+  const slots = p.mods.map(modHTML);
+  slots.splice(1, 0, timerMod); slots.push(comms);
+  const cols = M === 4 ? 3 : M === 6 ? 4 : 5;
+  const nextT = esc(nm((G.team + 1) % S.teams));
+  let over = "";
+  if (G.phase === "ready"){
+    over = `<div class="bover"><div class="ocard">
+      <h2>${T}, you’re up</h2>
+      <ol><li><b>Operator:</b> come to the laptop. Only you can see the panel. There are <b>${M} modules</b> this round.</li><li><b>Experts:</b> turn your backs to the screen and open the manual.</li><li><b>Waiting teams:</b> ${S.offline ? "watch and listen quietly. Loud talking or hints cost 50 points." : "answer the prediction on your phone now. It locks when the clock starts."}</li></ol>
+      <div class="timeadj" role="group" aria-label="Time for this round"><span>Time for this round</span><button class="btn small" data-adj="-30">−30 s</button><b>${fmt(G.left)}</b><button class="btn small" data-adj="30">+30 s</button></div>
+      <div class="chips" role="group" aria-label="Choose the team that is playing">${SC.map((_, i) => `<button class="chip" data-team="${i}" aria-pressed="${i === G.team}">${esc(nm(i))}</button>`).join("")}</div>
+      <button class="btn primary go" data-act="start">Start the countdown</button></div></div>`;
+  } else if (G.phase === "paused"){
+    over = `<div class="bover"><div class="ocard"><h2>Paused</h2><div class="row"><button class="btn primary go" data-act="resume">Resume</button></div></div></div>`;
+  } else if (G.phase === "won"){
+    over = `<div class="bover"><div class="ocard win"><h2>Panel defused!</h2>
+      <p>${T} kept talking and everyone was evacuated safely.${S.offline ? "" : " Waiting teams: check your phones for your results."}</p>
+      ${G.strikes === 0 ? `<span class="badge">Safety hero: zero strikes</span>` : ``}
+      <dl><div><dt>Time left</dt><dd>${fmt(G.left)}</dd></div><div><dt>Fines</dt><dd>${G.fines.toLocaleString()} ฿</dd></div><div><dt>Round score</dt><dd>${G.score}</dd></div></dl>
+      <div class="row"><button class="btn primary go" data-act="next">Next team: ${nextT}</button><button class="btn" data-act="replay">Replay ${T}</button></div></div></div>`;
+  } else if (G.phase === "lost"){
+    over = `<div class="bover"><div class="ocard boom"><h2>BOOM!</h2>
+      <p>${G.why === "strikes" ? "Three strikes. Your team broke too many rules." : "Time’s up. Nobody stopped the emergency."} ${T} is going to jail with ${G.fines.toLocaleString()} baht in fines.${S.offline ? "" : " Waiting teams: check your phones."}</p>
+      <dl><div><dt>Modules made safe</dt><dd>${p.mods.filter(k => G.solved[k]).length} of ${M}</dd></div><div><dt>Round score</dt><dd>0</dd></div></dl>
+      <div class="row"><button class="btn primary go" data-act="next">Next team: ${nextT}</button><button class="btn" data-act="replay">Replay ${T}</button></div></div></div>`;
+  }
+  $("#stage").innerHTML = `<div class="bomb c${cols}">${top}${slots.join("")}</div>${over}`;
+  document.querySelector("#v-panel .console").classList.toggle("wide", M > 4);
+  G.lastT = fmt(remaining());
+  updateTimer();
+  publish();
+}
+function renderSide(){
+  const wt = waitingTeams(G.team);
+  const open = G.qs.filter(q => unlockedNow(q)).map(q => q.id);
+  const order = SC.map((_, i) => i).sort((a, b) => total(b) - total(a));
+  $("#side").innerHTML = `
+    <section><h3>Modules</h3><ul class="prog">${G.p.mods.map(k => `<li class="${G.solved[k] ? "done" : ""}"><i aria-hidden="true"></i>${MODN[k]}${G.solved[k] ? " (safe)" : ""}</li>`).join("")}</ul></section>
+    ${S.offline ? `<section><h3>Waiting teams</h3><p class="simnote" style="margin:0 0 8px">Offline mode: watch quietly. Loud talking or hints = −50.</p><ul class="wt">${wt.map((t, idx) => `<li><span class="nm">${esc(nm(t))}${idx === 0 ? `<span class="deck">On deck</span>` : ""}</span><button class="btn small warn" data-loud="${t}" aria-label="${esc(nm(t))} too loud, minus 50">Too loud −50</button></li>`).join("")}</ul>
+      ${G.loudLog.length ? `<p class="simnote">Last penalty: ${esc(nm(G.loudLog[0].team))} −50 <button class="linkbtn" data-undoloud="1">Undo</button></p>` : ""}</section>` : `<section><h3>Waiting teams</h3><ul class="wt">${wt.map((t, idx) => {
+      const done = open.filter(id => G.answers[t] && G.answers[t][id] != null).length;
+      const pct = open.length ? Math.round(done / open.length * 100) : 0;
+      return `<li><span class="nm">${esc(nm(t))}${idx === 0 ? `<span class="deck">On deck</span>` : ""}</span><span class="an">${done} of ${open.length} answered</span><span class="abar"><i style="width:${pct}%"></i></span></li>`; }).join("")}</ul>
+      ${VIEW === "demo" ? `<p class="simnote">Other teams are simulated in this demo.</p>` : ""}</section>`}
+    <section><h3>Leaderboard</h3><ol class="lb">${order.map(i => `<li class="${i === G.team ? "cur" : ""}"><div class="lbrow"><span>${esc(nm(i))}</span><b>${played(i) ? total(i) : "–"}</b></div></li>`).join("")}</ol>
+      <button class="linkbtn" data-act="reset">Reset all scores</button></section>`;
+  publish();
+}
+
+$("#v-panel").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (b.id === "bPause") return togglePause();
+  if (b.id === "bRule") return strike("The teacher saw a broken rule!");
+  if (b.id === "bAdd"){ if (G.phase === "playing"){ G.endsAt += 30000; } else if (G.phase === "paused"){ G.left += 30000; } else return; G.lastT = ""; toast("+30 seconds"); updateTimer(); publish(); return; }
+  if (d.adj && G.phase === "ready"){ G.left = Math.min(1200000, Math.max(30000, G.left + (+d.adj) * 1000)); renderStage(); return; }
+  if (d.loud != null){ loud(+d.loud); return; }
+  if (d.undoloud){ undoLoud(); return; }
+  if (b.id === "bSound"){ S.sound = !S.sound; store.set("eo-settings", S); updateHeader(); return; }
+  if (d.team != null && G.phase === "ready"){ G.team = +d.team; G.answers = {}; G.real = {}; G.qs = buildQuestions(); renderPanel(); return; }
+  if (d.act === "start") return start();
+  if (d.act === "resume") return togglePause();
+  if (d.act === "next"){ G.team = (G.team + 1) % S.teams; return newRound(); }
+  if (d.act === "replay") return newRound();
+  if (d.act === "reset"){ if (confirm("Reset every team’s score? Team names are kept, and a new join code is made, so phones join again.")){ SC = SC.map(x => ({best:null, quiz:0, pen:0, name:x.name})); fixScores(); CODE = makeCode(); store.set("eo-code", CODE); updateHeader(); renderSide(); } return; }
+  if (G.phase !== "playing") return;
+  const mod = b.closest("[data-mod]"); const mk = mod && mod.dataset.mod;
+  if (mk){ if (G.solved[mk]) return; G.focus = mk; }
+  const p = G.p;
+  if (d.item){
+    if (G.picked.includes(d.item)) return;
+    if (p.d.items.includes(d.item)){
+      G.picked.push(d.item); SFX.ok();
+      if (G.picked.length === 2){ renderStage(); setTimeout(() => solve("kit"), 400); return; }
+      renderStage();
+    } else {
+      G.wrong = d.item; strike("Wrong item! Follow your experts’ instructions.");
+      setTimeout(() => { G.wrong = null; if (G.phase === "playing") renderStage(); }, 600);
+    }
+    return;
+  }
+  if (d.sw){ if (!G.on[d.sw]){ G.asking = d.sw; SFX.click(); renderStage(); } return; }
+  if (d.ans){
+    const k = G.asking; G.asking = null;
+    G.asks.push({k, yes: d.ans === "yes"});
+    if (d.ans === "yes"){ if (PERM[p.light].includes(k)){ G.on[k] = true; SFX.ok(); renderStage(); } else strike("That lever was not allowed!"); }
+    else { SFX.click(); renderStage(); }
+    return;
+  }
+  if (d.act === "lock"){ if (PERM[p.light].every(k => G.on[k])) solve("lock"); else strike("You missed a lever you were allowed to pull."); return; }
+  if (d.key){
+    if (d.key === "clr"){ G.code = ""; SFX.click(); }
+    else if (d.key === "ok"){
+      if (G.code.length < 3){ toast("Type all three numbers first"); return; }
+      if (G.code === p.room.n){ G.code = ""; solve("room"); return; }
+      G.code = ""; strike("Wrong room! That’s not the safe place."); return;
+    } else if (G.code.length < 3){ G.code += d.key; SFX.click(); }
+    renderStage(); return;
+  }
+  if (d.act === "press"){ if (G.lamp === BTN[p.btn]) solve("button"); else strike("Wrong moment! Follow the instructions exactly."); return; }
+  if (d.fine != null){
+    const v = +d.fine;
+    G.fineAmt = v === 0 ? 0 : Math.max(0, Math.min(9900, G.fineAmt + v)); SFX.click(); renderStage(); return;
+  }
+  if (d.act === "issue"){
+    if (G.fineAmt === fineDue(p)) solve("fine");
+    else { G.fineAmt = 0; strike("Wrong fine! Check the rule again."); }
+    return;
+  }
+  if (d.wire != null){
+    const i = +d.wire; if (G.cut[i]) return;
+    G.cut[i] = true;
+    if (i === wireAnswer(p.wires)){ SFX.ok(); renderStage(); setTimeout(() => solve("wires"), 300); }
+    else strike("Wrong wire! Read the rules in order.");
+    return;
+  }
+  if (d.dial){
+    if (d.dial === "clr"){ G.dial = ""; SFX.click(); }
+    else if (d.dial === "call"){
+      if (!G.dial){ toast("Dial a number first"); return; }
+      if (G.dial === p.call.num){ G.dial = ""; solve("phone"); return; }
+      G.dial = ""; strike("Wrong number! Who should you call?"); return;
+    } else if (G.dial.length < 5){ G.dial += d.dial; SFX.click(); }
+    renderStage(); return;
+  }
+  if (d.sym){
+    if (G.symPressed.includes(d.sym)) return;
+    const need = p.sym.order[G.symPressed.length];
+    if (d.sym === need){
+      G.symPressed.push(d.sym); SFX.ok();
+      if (G.symPressed.length === 4){ renderStage(); setTimeout(() => solve("sym"), 300); return; }
+      renderStage();
+    } else {
+      G.wrong = d.sym; strike("Wrong order! Follow the column from top to bottom.");
+      setTimeout(() => { G.wrong = null; if (G.phase === "playing") renderStage(); }, 600);
+    }
+    return;
+  }
+  renderStage();
+});
+
+/* TEAM PHONE */
+let TP = store.get("eo-phone", {team:null});
+TP.picks = {}; TP.round = null; TP.seen = {}; TP.lastLoud = 0; TP.pending = null; TP.step = "code"; TP.nameDraft = ""; TP.msg = "";
+const phoneTeamHere = () => phoneHere() && TP.team != null ? TP.team : -1;
+function ensurePhoneTeam(){
+  if (VIEW === "demo" && !TP.demoInit){ TP.demoInit = true; if (TP.team == null || TP.team === G.team || TP.team >= S.teams) TP.team = (G.team + 2) % S.teams; TP.code = PUB ? PUB.code : CODE; }
+}
+function phoneTimeText(){
+  if (!PUB) return "--:--";
+  return fmt(PUB.phase === "playing" ? PUB.endsAt - Date.now() : PUB.left);
+}
+function renderTeam(){
+  const el = $("#v-team"); if (!el || !PUB) return;
+  if (!panelHere() && !LINKED){ el.dataset.step = ""; el.innerHTML = notLinkedHTML("Emergency Override"); return; }
+  if (VIEW === "demo") ensurePhoneTeam();
+  const names = PUB.names || [];
+  const N = i => names[i] || "Team " + (i + 1);
+  const lt = $("#lblTeam"); if (lt) lt.textContent = TP.team != null ? `Waiting team phone: ${N(TP.team)}` : "Waiting team phone";
+  if (TP.round !== PUB.round){ TP.round = PUB.round; TP.picks = {}; TP.seen = {}; }
+  if (PUB.offline){ el.dataset.step = ""; el.innerHTML = `<div class="tp"><div class="tp-top"><div class="tp-team">Emergency Override</div></div><div class="join"><h2>No phones today</h2><p>Your teacher is running the game in offline mode. Put your phone away and watch the projector quietly.</p></div></div>`; return; }
+  const joined = TP.team != null && TP.team < PUB.teams && TP.code === PUB.code;
+  if (!joined){
+    const step = TP.step === "team" ? "team" : "code";
+    if (!TP.force && el.dataset.step === step && el.querySelector("input") === document.activeElement) return;
+    TP.force = false; el.dataset.step = step;
+    const head = `<div class="tp-top"><div class="tp-team">Emergency Override</div></div>`;
+    const steps = `<ol class="jsteps"><li class="${step === "code" ? "now" : "done"}">Room code</li><li class="${step === "team" ? "now" : ""}">Team and name</li></ol>`;
+    if (step === "code"){
+      el.innerHTML = `<div class="tp">${head}<div class="join">${steps}
+        <h2>Join the room</h2><p>Type the 4-letter <b>join code</b> shown at the top of the projector.</p>
+        <input id="tpCode" class="codeinput" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Room code" value="${esc(TP.codeDraft || "")}">
+        <button class="btn primary" data-code="1">Next</button>
+        <p class="jmsg" role="alert">${esc(TP.msg || "")}</p>
+        ${VIEW === "demo" ? `<p class="note">Demo: the code is <b>${esc(PUB.code)}</b>, shown on the projector.</p>` : ""}
+      </div></div>`;
+    } else {
+      const sel = TP.pending;
+      el.innerHTML = `<div class="tp">${head}<div class="join">${steps}
+        <h2>Choose your team</h2><p>Tap your team number, then type a team name. The whole class will see it on the leaderboard.</p>
+        <div class="tgrid">${Array.from({length:PUB.teams}, (_, i) => `<button data-pick="${i}" aria-pressed="${sel === i}">${i + 1}${names[i] && names[i] !== "Team " + (i + 1) ? `<small>${esc(names[i])}</small>` : ""}</button>`).join("")}</div>
+        <label class="jlab" for="tpName">Team name</label>
+        <input id="tpName" class="nameinput" maxlength="20" placeholder="${sel != null ? "Team " + (sel + 1) : "Tiger Squad"}" value="${esc(TP.nameDraft)}">
+        <button class="btn primary" data-savename="1" ${sel == null ? "disabled" : ""}>Join the game</button>
+        <p class="jmsg" role="alert">${esc(TP.msg || "")}</p>
+        <button class="linkbtn" data-back="1">Back to the room code</button>
+      </div></div>`;
+    }
+    return;
+  }
+  const me = TP.team, playing = PUB.team, T = esc(N(playing));
+  const now = Date.now();
+  const leds = (PUB.mods || []).map(k => `<i class="${PUB.solved[k] ? "on" : ""}"></i>`).join("");
+  const liveTxt = PUB.phase === "ready" ? `${T} is getting ready` : PUB.phase === "playing" ? `${T} is defusing` : PUB.phase === "paused" ? "Paused" : PUB.phase === "won" ? `${T} defused it!` : `${T} exploded!`;
+  const top = `<div class="tp-top"><div class="tp-row"><div class="tp-team">${esc(N(me))}<button data-change="1">Change</button></div><div class="tp-pts">${PUB.totals[me]}<small>team points</small></div></div>
+    <div class="tp-live"><span>${liveTxt}</span><span class="tp-leds" aria-label="Modules safe">${leds}</span><span class="clk" id="tpClock">${phoneTimeText()}</span></div></div>`;
+  const banner = (PUB.loud && PUB.loud.team === me && now - PUB.loud.at < 5000) ? `<div class="loudbar">Too loud! −50 points</div>` : "";
+  if (me === playing){
+    el.innerHTML = `<div class="tp">${top}<div class="tp-body"><div class="bigmsg"><h2>You’re playing!</h2><p>Put this phone away. Your experts use the printed manual, and your operator goes to the laptop.</p></div></div></div>`;
+    return;
+  }
+  const onDeck = (playing + 1) % PUB.teams === me;
+  const quiet = `<div class="quiet">Silent zone: tap, don’t talk. Loud talking or hints = −50.</div>`;
+  if (PUB.phase === "won" || PUB.phase === "lost"){
+    const r = PUB.results && PUB.results[me];
+    const rows = r ? PUB.qs.map((q, n) => { const it = r.items[n];
+      const mk = !it.un ? `<span class="mk na">–</span>` : it.ok ? `<span class="mk ok">✓</span>` : `<span class="mk no">✕</span>`;
+      const yours = it.pick != null ? q.opts[it.pick] : "No answer";
+      const right = it.c != null ? q.opts[it.c] : "";
+      const detail = !it.un ? "This question didn’t open in time this round." : it.ok ? `Your answer: <b>${esc(yours)}</b>` : `Your answer: ${esc(yours)}<br>Correct: <b>${esc(right)}</b>`;
+      return `<div class="res">${mk}<p><b>${esc(q.text)}</b><br>${detail}</p><span class="pp">${it.pts ? "+" + it.pts : "0"}</span></div>`; }).join("") : "";
+    el.innerHTML = `<div class="tp">${top}${banner}<div class="tp-body">
+      <div class="bigmsg"><h2>${PUB.phase === "won" ? "Round over" : "BOOM!"}</h2><p>${PUB.phase === "won" ? `${T} defused the panel.` : `${T}’s panel exploded.`} Your answers are locked.</p><div class="sum">+${r ? r.total : 0}</div><p>points this round</p></div>
+      ${onDeck ? `<div class="bigmsg"><h2>You’re next!</h2><p>Choose your operator now.</p></div>` : ""}
+      <div class="qcard">${rows || "<p>No results for this round.</p>"}</div>
+    </div></div>`;
+    return;
+  }
+  const card = q => {
+    const pickd = TP.picks[q.id];
+    let state = "", canAnswer = false, locked = false, cls = "qcard";
+    if (q.id === "p"){
+      canAnswer = PUB.phase === "ready";
+      state = canAnswer ? "Locks when the countdown starts." : (pickd != null ? "Locked in. Results at the end of the round." : "Locked. You didn’t predict this round.");
+    } else if (!q.un || PUB.phase === "ready"){
+      locked = true; cls += " waiting";
+      state = `🔒 Opens when ${q.unlock === "start" ? "the countdown starts" : `the ${MODNAME[q.unlock]} turns green`}. Read the choices now.`;
+    } else {
+      canAnswer = PUB.phase === "playing";
+      state = pickd != null ? "Saved. You can change it until the round ends." : "Tap an answer.";
+    }
+    if (q.un && !locked && !TP.seen[q.id]){ TP.seen[q.id] = now; if (q.id !== "p" && PUB.phase === "playing"){ try { navigator.vibrate && navigator.vibrate(60); } catch(e){} } }
+    const fresh = !locked && q.id !== "p" && pickd == null && now - (TP.seen[q.id] || 0) < 7000 && PUB.phase === "playing";
+    if (fresh) cls += " fresh";
+    return `<div class="${cls}"><div class="qk"><span>${locked ? "🔒 " : ""}${q.kind}</span>${fresh ? `<span class="new">New</span>` : `<span>${q.pts} pts</span>`}</div>
+      <h3>${boldVocab(esc(q.text))}</h3>
+      ${q.opts.map((o, i) => `<button class="opt" data-q="${q.id}" data-i="${i}" aria-pressed="${pickd === i}" ${canAnswer ? "" : "disabled"}>${esc(o)}</button>`).join("")}
+      <p class="qstate">${state}</p></div>`;
+  };
+  let list;
+  if (PUB.phase === "ready") list = PUB.qs;
+  else {
+    const isOpen = q => q.id !== "p" && q.un;
+    const open = PUB.qs.filter(q => isOpen(q) && TP.picks[q.id] == null);
+    const done = PUB.qs.filter(q => isOpen(q) && TP.picks[q.id] != null);
+    const lockedQs = PUB.qs.filter(q => q.id !== "p" && !q.un);
+    list = open.concat(lockedQs, done, PUB.qs.filter(q => q.id === "p"));
+  }
+  const openCount = PUB.qs.filter(q => q.id !== "p" && q.un && TP.picks[q.id] == null).length;
+  el.innerHTML = `<div class="tp">${top}${quiet}${banner}<div class="tp-body">
+    ${onDeck ? `<div class="bigmsg"><h2>You’re on deck</h2><p>You play next. Answer quietly, and decide who will be your operator.</p></div>` : ""}
+    ${PUB.phase === "playing" ? `<p>${openCount ? `${openCount} question${openCount > 1 ? "s" : ""} to answer now.` : "All open questions answered. More open as modules turn green."}</p>` : `<p>Predict now. The other questions open during the round, but you can read them already.</p>`}
+    ${list.map(card).join("")}</div></div>`;
+}
+$("#v-team").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.code){
+    const c = ($("#tpCode").value || "").trim().toUpperCase(); TP.codeDraft = c;
+    if (c.length < 4){ TP.msg = "Type all 4 letters of the code."; }
+    else if (c !== PUB.code){ TP.msg = "No room with that code. Check the projector and try again."; }
+    else { TP.msg = ""; TP.step = "team"; TP.pending = null; TP.nameDraft = ""; }
+    TP.force = true; renderTeam(); const i = $("#tpCode") || $("#tpName"); if (i && TP.step === "code") i.focus(); return;
+  }
+  if (b.dataset.pick != null){
+    TP.pending = +b.dataset.pick; TP.msg = "";
+    const n = (PUB.names || [])[TP.pending]; if (!TP.nameDraft && n && n !== "Team " + (TP.pending + 1)) TP.nameDraft = n;
+    TP.force = true; renderTeam(); return;
+  }
+  if (b.dataset.back){ TP.step = "code"; TP.pending = null; TP.msg = ""; TP.force = true; renderTeam(); return; }
+  if (b.dataset.savename){
+    if (TP.pending == null){ TP.msg = "Tap your team number first."; TP.force = true; renderTeam(); return; }
+    const name = (TP.nameDraft || "").trim();
+    TP.team = TP.pending; TP.pending = null; TP.code = PUB.code; TP.step = "code"; TP.codeDraft = ""; TP.msg = "";
+    store.set("eo-phone", {team:TP.team, code:TP.code});
+    if (panelHere()) setName(TP.team, name); else if (CH) try { CH.postMessage({t:"name", team:TP.team, name}); } catch(e){}
+    if (PUB){ PUB.names = PUB.names || []; if (name) PUB.names[TP.team] = name; }
+    TP.force = true; renderTeam(); return;
+  }
+  if (b.dataset.change){ if (VIEW !== "demo" && !confirm("Only change team if your teacher says so. Change team?")) return; TP.team = null; TP.code = null; TP.pending = null; TP.step = "code"; TP.codeDraft = ""; TP.nameDraft = ""; store.set("eo-phone", {team:null}); TP.force = true; renderTeam(); return; }
+  if (b.dataset.q && !b.disabled){
+    const qid = b.dataset.q, i = +b.dataset.i;
+    TP.picks[qid] = i; SFX.click();
+    if (panelHere()) recordAnswer(TP.team, PUB.round, qid, i); else if (CH) try { CH.postMessage({t:"answer", team:TP.team, round:PUB.round, q:qid, i}); } catch(e){}
+    renderTeam();
+  }
+});
+$("#v-team").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (e.target.id === "tpName"){ const b = $("#v-team [data-savename]"); if (b) b.click(); }
+  if (e.target.id === "tpCode"){ const b = $("#v-team [data-code]"); if (b) b.click(); }
+});
+$("#v-team").addEventListener("input", e => {
+  if (e.target.id === "tpName") TP.nameDraft = e.target.value;
+  if (e.target.id === "tpCode"){ const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); TP.codeDraft = e.target.value; try { e.target.setSelectionRange(p, p); } catch(_){} }
+});
+
+/* TEACHER REMOTE */
+function renderRemote(){
+  const el = $("#v-remote"); if (!el || !PUB) return;
+  if (!panelHere() && !LINKED){ el.innerHTML = notLinkedHTML("Teacher remote"); return; }
+  const names = PUB.names || [];
+  const N = i => names[i] || "Team " + (i + 1);
+  const wt = []; for (let i = 1; i < PUB.teams; i++) wt.push((PUB.team + i) % PUB.teams);
+  const phaseTxt = {ready:"getting ready", playing:"defusing", paused:"paused", won:"defused it", lost:"exploded"}[PUB.phase];
+  const log = (PUB.loudLog || []).slice(0, 4);
+  el.innerHTML = `<div class="tp"><div class="tp-top"><div class="tp-row"><div class="tp-team">Teacher remote</div><a class="menulink" href="#setup">Teacher menu</a></div>
+    <div class="tp-live"><span>${esc(N(PUB.team))} ${phaseTxt}</span><span class="clk" id="rmClock">${phoneTimeText()}</span></div></div>
+    <div class="tp-body">
+      <p>${PUB.offline ? "Offline mode is on. Penalties still work here, and the same Too loud buttons are on the projector." : "Tap a team when it is too loud or gives hints. It costs them 50 points and flashes a warning on their phone."}</p>
+      ${wt.map(t => { const c = (PUB.counts || {})[t] || {done:0, of:0}; const pct = c.of ? Math.round(c.done / c.of * 100) : 0;
+        return `<div class="rmrow"><div><b>${esc(N(t))}</b><span>${c.done} of ${c.of} answered</span><span class="abar"><i style="width:${pct}%"></i></span></div><button class="btn warn" data-rloud="${t}">Too loud −50</button></div>`; }).join("")}
+      <div class="rmlog"><b>Recent penalties</b>${log.length ? log.map(x => `<p>${esc(N(x.team))}: −50</p>`).join("") : "<p>None yet.</p>"}
+        <button class="btn small" data-rundo="1" ${log.length ? "" : "disabled"}>Undo last penalty</button></div>
+    </div></div>`;
+}
+$("#v-remote").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.rloud != null){ const t = +b.dataset.rloud; if (panelHere()) loud(t); else if (CH) try { CH.postMessage({t:"loud", team:t}); } catch(e){} SFX.click(); }
+  if (b.dataset.rundo){ if (panelHere()) undoLoud(); else if (CH) try { CH.postMessage({t:"undo"}); } catch(e){} }
+});
+setInterval(() => {
+  if (!phoneHere() && !remoteHere()) return;
+  const c = $("#tpClock"); if (c) c.textContent = phoneTimeText();
+  const rc = $("#rmClock"); if (rc) rc.textContent = phoneTimeText();
+  if (PUB && PUB.loud && PUB.loud.at !== TP.lastLoud && PUB.loud.team === TP.team){ TP.lastLoud = PUB.loud.at; renderTeam(); setTimeout(renderTeam, 5100); }
+  if (PUB && PUB.phase === "playing" && Object.keys(TP.seen).some(k => Date.now() - TP.seen[k] > 7000 && Date.now() - TP.seen[k] < 7400)) renderTeam();
+}, 300);
+
+/* TEACHER MENU + SETTINGS (changes are kept as a draft until Save) */
+let DRAFT = null;
+function newDraft(){ return {teams:S.teams, modCount:S.modCount, modTypes:S.modTypes.slice(), roundSec:S.roundSec, offline:!!S.offline, names:SC.map(x => x.name || "")}; }
+function markDirty(msg){ $("#sSave").disabled = false; $("#sStatus").textContent = msg || "You have unsaved changes."; }
+function renderSetup(keepDraft){
+  if (!keepDraft || !DRAFT) DRAFT = newDraft();
+  const sel = $("#sTeams");
+  if (!sel.options.length) for (let i = 2; i <= 10; i++) sel.add(new Option(i + " teams", i));
+  sel.value = DRAFT.teams; $("#sTime").value = String(DRAFT.roundSec / 60); $("#sMods").value = String(DRAFT.modCount); $("#sOffline").checked = DRAFT.offline;
+  document.querySelectorAll('.tile[href="#team"], .tile[href="#remote"]').forEach(t => t.classList.toggle("off", DRAFT.offline));
+  $("#sTypes").innerHTML = MODS.map(m => `<label class="tyf"><input type="checkbox" data-type="${m.k}" ${DRAFT.modTypes.includes(m.k) ? "checked" : ""}><span>${m.n}</span></label>`).join("");
+  $("#sTypeNote").textContent = `${DRAFT.modTypes.length} types checked. Each round picks ${DRAFT.modCount} of them at random.`;
+  const pl = $("#pdfLink"); if (pl){ pl.hidden = !PDF_HREF; if (PDF_HREF) pl.href = PDF_HREF; }
+  $("#teamLink").textContent = location.href.split("#")[0] + "#team";
+  while (DRAFT.names.length < DRAFT.teams) DRAFT.names.push("");
+  $("#sNames").innerHTML = Array.from({length:DRAFT.teams}, (_, i) => `<label class="nmf"><span>Team ${i + 1}</span><input data-name="${i}" maxlength="20" placeholder="Team ${i + 1}" value="${esc(DRAFT.names[i] || "")}"></label>`).join("");
+  if (!keepDraft){ $("#sSave").disabled = true; $("#sStatus").textContent = "All settings are saved."; }
+}
+$("#sNames").addEventListener("input", e => { const t = e.target.dataset.name; if (t != null){ DRAFT.names[+t] = e.target.value; markDirty(); } });
+$("#sTeams").addEventListener("change", e => { DRAFT.teams = +e.target.value; renderSetup(true); markDirty(); });
+$("#sMods").addEventListener("change", e => {
+  const n = +e.target.value;
+  if (DRAFT.modTypes.length < n){ e.target.value = String(DRAFT.modCount); $("#sTypeNote").textContent = `Check at least ${n} module types first.`; return; }
+  DRAFT.modCount = n; DRAFT.roundSec = {4:240, 6:360, 8:480}[n]; renderSetup(true);
+  markDirty(`Time changed to ${DRAFT.roundSec / 60} minutes for ${n} modules. Press Save to keep these changes.`);
+});
+$("#sTypes").addEventListener("change", e => {
+  const k = e.target.dataset.type; if (!k) return;
+  const next = e.target.checked ? [...new Set(DRAFT.modTypes.concat(k))] : DRAFT.modTypes.filter(x => x !== k);
+  if (next.length < DRAFT.modCount){ e.target.checked = true; $("#sTypeNote").textContent = `You need at least ${DRAFT.modCount} types for ${DRAFT.modCount} modules.`; return; }
+  DRAFT.modTypes = MODS.map(m => m.k).filter(x => next.includes(x)); renderSetup(true); markDirty();
+});
+function setDraftTime(sec){
+  sec = Math.round(sec / 15) * 15;
+  if (!isFinite(sec) || sec < 60 || sec > 1200){ $("#sTimeNote").textContent = "Choose a time from 1 to 20 minutes."; $("#sTime").value = String(DRAFT.roundSec / 60); return; }
+  DRAFT.roundSec = sec; $("#sTime").value = String(sec / 60);
+  $("#sTimeNote").textContent = `${fmt(sec * 1000)} for each team. Suggested: 4 minutes for 4 modules, 6 for 6, 8 for 8.`; markDirty();
+}
+$("#sTime").addEventListener("change", e => setDraftTime(parseFloat(e.target.value) * 60));
+document.addEventListener("click", e => { const b = e.target.closest("[data-tstep]"); if (b && b.closest("#v-setup")) setDraftTime(DRAFT.roundSec + (+b.dataset.tstep)); });
+$("#sOffline").addEventListener("change", e => { DRAFT.offline = e.target.checked; renderSetup(true); markDirty(e.target.checked ? "Offline mode will be on after you save: no phones and no phone questions." : "Phones will be used again after you save."); });
+$("#sSave").addEventListener("click", () => {
+  const ph = panelHere() ? G.phase : (LINKED && PUB ? PUB.phase : G.phase);
+  const midRound = ph === "playing" || ph === "paused";
+  if (midRound && DRAFT.teams !== S.teams){ $("#sStatus").textContent = "Finish the round first. You can change the number of teams between rounds."; return; }
+  Object.assign(S, {teams:DRAFT.teams, modCount:DRAFT.modCount, modTypes:DRAFT.modTypes, roundSec:DRAFT.roundSec, offline:DRAFT.offline});
+  store.set("eo-settings", S); fixScores();
+  DRAFT.names.slice(0, S.teams).forEach((n, i) => { const t = String(n || "").trim().slice(0, 20); SC[i].name = t || undefined; });
+  store.set("eo-scores", SC);
+  if (G.team >= S.teams) G.team = 0;
+  if (G.phase === "ready"){ G.left = S.roundSec * 1000; G.p = makePuzzle(); G.qs = buildQuestions(); G.answers = {}; G.real = {}; }
+  renderSetup(); $("#sStatus").textContent = "Saved ✓ New settings are ready for the next round.";
+  if (panelHere()) renderPanel(); else publish();
+});
+
+/* TEACHER PIN */
+const unlocked = () => store.get("eo-unlock", null) === TEACHER_PIN;
+function renderLock(noFocus){
+  $("#pinIn").value = ""; $("#pinMsg").textContent = PIN_HINT ? `Demo PIN: ${TEACHER_PIN}` : "";
+  if (!noFocus) setTimeout(() => { const i = $("#pinIn"); if (i) i.focus(); }, 50);
+}
+function tryPin(){
+  if ($("#pinIn").value.trim() === TEACHER_PIN){ store.set("eo-unlock", TEACHER_PIN); if (VIEW === "demo"){ $("#pinMsg").textContent = "Unlocked ✓ This device can now open the teacher screens."; $("#pinIn").value = ""; } else route(); }
+  else { $("#pinMsg").textContent = "That PIN is not correct."; $("#pinIn").value = ""; }
+}
+$("#pinGo").addEventListener("click", tryPin);
+$("#pinIn").addEventListener("keydown", e => { if (e.key === "Enter") tryPin(); });
+
+/* MANUAL */
+const TH_ = (inner) => `<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="4" y="4" width="112" height="82" rx="6"/>${inner}</svg>`;
+const THUMB = {
+  kit:TH_(`<rect x="18" y="12" width="84" height="34" rx="6"/>${[0,1,2,3].map(i => `<rect x="${18 + i * 22}" y="54" width="18" height="12" rx="2"/><rect x="${18 + i * 22}" y="70" width="18" height="12" rx="2"/>`).join("")}`),
+  lock:TH_(`<circle cx="24" cy="24" r="11"/><line x1="20" y1="14" x2="20" y2="34"/><line x1="28" y1="14" x2="28" y2="34"/>${[0,1,2].map(i => `<rect x="${48 + i * 22}" y="14" width="10" height="56" rx="5"/><rect x="${44 + i * 22}" y="${i === 1 ? 18 : 54}" width="18" height="11" rx="2" fill="currentColor"/>`).join("")}`),
+  room:TH_(`<rect x="14" y="12" width="44" height="30" rx="3"/><line x1="20" y1="21" x2="50" y2="21"/><line x1="20" y1="27" x2="46" y2="27"/><line x1="20" y1="33" x2="52" y2="33"/>${[0,1,2].map(c => [0,1,2,3].map(r => `<rect x="${68 + c * 14}" y="${12 + r * 18}" width="10" height="13" rx="2"/>`).join("")).join("")}`),
+  button:TH_(`<circle cx="48" cy="45" r="28"/><text x="48" y="50" text-anchor="middle" font-size="12" fill="currentColor" stroke="none" font-family="sans-serif">Hold</text><rect x="90" y="14" width="12" height="62" rx="3"/>`),
+  fine:TH_(`<rect x="18" y="12" width="84" height="30" rx="6"/><rect x="30" y="48" width="60" height="14" rx="2"/><text x="60" y="59" text-anchor="middle" font-size="11" fill="currentColor" stroke="none" font-family="sans-serif">600 ฿</text>${[0,1,2].map(i => `<rect x="${22 + i * 27}" y="68" width="22" height="11" rx="2"/>`).join("")}`),
+  wires:TH_(`${[0,1,2,3].map(i => `<circle cx="18" cy="${20 + i * 17}" r="4"/><circle cx="102" cy="${20 + i * 17}" r="4"/><line x1="22" y1="${20 + i * 17}" x2="${i === 1 ? 55 : 98}" y2="${20 + i * 17}" stroke-width="5"/>${i === 1 ? `<line x1="65" y1="37" x2="98" y2="37" stroke-width="5"/>` : ""}`).join("")}`),
+  phone:TH_(`<rect x="14" y="12" width="92" height="20" rx="3"/>${[0,1,2].map(c => [0,1,2].map(r => `<rect x="${30 + c * 22}" y="${38 + r * 15}" width="16" height="11" rx="2"/>`).join("")).join("")}`),
+  sym:TH_(`<rect x="22" y="12" width="32" height="32" rx="3"/><rect x="66" y="12" width="32" height="32" rx="3"/><rect x="22" y="50" width="32" height="32" rx="3"/><rect x="66" y="50" width="32" height="32" rx="3"/><polygon points="38,18 42,27 32,22 44,22 34,27" fill="currentColor"/><path d="M84 18a10 10 0 1 0 6 16a8 8 0 0 1-6-16z" fill="currentColor"/><polygon points="38,56 48,76 28,76" fill="currentColor"/><polygon points="82,54 94,66 82,78 70,66" fill="currentColor"/>`)
+};
+const MAN_SUB = {kit:"A screen with a picture and eight keys", lock:"A caged light and three levers", room:"A green screen with words and a number keypad", button:"A big round button and a colored light strip",
+  fine:"A screen showing someone breaking a rule, and a money counter", wires:"Three to five colored wires", phone:"A small screen with an emergency and a phone keypad", sym:"Four buttons with pictures on them"};
+const MAN_TITLE = {kit:"the supply crate", lock:"the permission lock", room:"the safe place keypad", button:"the button", fine:"the rule breaker", wires:"wires", phone:"the emergency phone", sym:"the symbol keypad"};
+function renderManual(){
+  const yes = ["Yes, you may.","Sure, feel free.","I don’t mind.","Yes, that’d be OK."];
+  const no = ["No, you may not.","I would rather you didn’t.","I don’t think that’s a good idea."];
+  const rooms = ROOMS.slice().sort((a, b) => a.n.localeCompare(b.n));
+  const body = {
+    kit:`<p>Ask the operator what they can see on the screen. Find the ${v("disaster")} in the table. Tell them to take exactly two items.</p>
+      <div class="scroll"><table><thead><tr><th>${v("disaster","Disaster")}</th><th>The operator sees…</th><th>Take these two</th></tr></thead><tbody>
+      ${DIS.map(d => `<tr><td><b>${v(d.k, d.n)}</b></td><td>${d.clue}</td><td>${d.items.map(k => v(ITEMS[k].k, ITEMS[k].n.toLowerCase())).join(" and ")}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="helper"><h3>Say this</h3><ul><li>“What can you see on the screen?”</li><li>“There is a ${v("flood")}! Take the ${v("whistle")} and the radio.”</li><li>“Don’t take the blanket!”</li></ul></div>`,
+    lock:`<p>The operator must ask before they pull a ${v("lever")}. Ask: “What color is the warning light?” Then use the table to ${v("allow")} or refuse. When every allowed lever is up, tell them to press “Lock the levers.”</p>
+      <div class="scroll"><table><thead><tr><th>If the light is…</th><th>${v("allow","Allow")} them to…</th><th>Do not allow them to…</th></tr></thead><tbody>
+      ${Object.keys(PERM).map(c => { const a = PERM[c]; const lab = k => { const s = SWITCHES.find(x => x.k === k); return v(s.verb) + " " + s.obj; };
+        return `<tr><td><span class="dot" style="background:${HEX[c]}"></span><b>${cap(c)}</b></td><td>${a.map(lab).join("<br>")}</td><td>${SWITCHES.filter(s => !a.includes(s.k)).map(s => lab(s.k)).join("<br>")}</td></tr>`; }).join("")}
+      </tbody></table></div>
+      <div class="helper"><h3>Answer like this</h3><ul><li>Yes: ${yes.map(x => "“" + x + "”").join(" ")}</li><li>No: ${no.map(x => "“" + x + "”").join(" ")}</li></ul></div>
+      <div class="warnbox">If you allow a lever that is not allowed, you get a strike. If you forget an allowed lever, you get a strike too.</div>`,
+    room:`<p>Ask the operator for the ${v("details")} on the green screen. ${v("look for","Look for")} the room that matches <b>${v("exactly")}</b>. Tell them the room number.</p>
+      <div class="scroll"><table><thead><tr><th>Room</th><th>${v("floor","Floor")}</th><th>${v("door","Door")}</th><th>Next to</th></tr></thead><tbody>
+      ${rooms.map(r => `<tr><td><b>${r.n}</b></td><td>${r.floor}</td><td><span class="dot" style="background:${HEX[r.door]}"></span>${cap(r.door)}</td><td>the ${v(r.next)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="helper"><h3>Say this</h3><ul><li>“What are the details?”</li><li>“Which floor is it on?” “What color is the door?”</li><li>“The safe place is room four, zero, two.”</li></ul></div>`,
+    button:`<p>Ask: “What does the button say?” The color of the button does not matter. The light strip keeps changing, and only the operator can see it. ${v("follow","Follow")} the rule below.</p>
+      <div class="scroll"><table><thead><tr><th>When the button says…</th><th>Press it when the strip is…</th></tr></thead><tbody>
+      ${Object.keys(BTN).map(b => `<tr><td><b>${b}</b></td><td><span class="dot" style="background:${HEX[BTN[b]]}"></span>${cap(BTN[b])}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="helper"><h3>Say this</h3><ul><li>“What does the button say?”</li><li>“When the light turns green, press it!”</li><li>“Wait… wait… now!”</li></ul></div>`,
+    fine:`<p>Someone broke a ${v("rule")}. Ask the operator what they can see. Find the rule in the table and tell them the ${v("fine")}. They add it up on the money counter and press “Issue fine.”</p>
+      <div class="scroll"><table><thead><tr><th>Rule broken</th><th>The operator sees…</th><th>Fine</th></tr></thead><tbody>
+      ${FINES.map(f => `<tr><td><b>${f.rule}</b></td><td>${f.see}</td><td>${f.fine.toLocaleString()} baht</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="warnbox">If the person is a child, the fine is half. Ask: “Is the person a child or an adult?”</div>
+      <div class="helper"><h3>Say this</h3><ul><li>“What rule did they break?”</li><li>“Is the person a child or an adult?”</li><li>“The fine is six hundred baht. Press plus one hundred six times.”</li></ul></div>`,
+    wires:`<p>Ask: “How many wires are there?” and “What color is each wire, from the top?” Then read the ${v("rules")} below <b>in order</b>. Follow the <b>first</b> rule that is true, and tell the operator which wire to cut.</p>
+      <ol class="wrules">${WIRE_RULES.map(r => `<li>${r}</li>`).join("")}</ol>
+      <div class="helper"><h3>Say this</h3><ul><li>“How many wires are there?”</li><li>“What color is the last wire?” “Are there any red wires?”</li><li>“Cut the second wire!”</li></ul></div>`,
+    phone:`<p>There is an ${v("emergency")}. Ask the operator what is happening. Find the right service in the table. Tell them the number one digit at a time. These are the real emergency numbers in Thailand.</p>
+      <div class="scroll"><table><thead><tr><th>If the operator sees…</th><th>Call…</th><th>Number</th></tr></thead><tbody>
+      ${CALLS.map(c => `<tr><td>${c.see}</td><td><b>${c.who}</b></td><td><b>${c.num.split("").join(" ")}</b></td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="helper"><h3>Say this</h3><ul><li>“What is happening?”</li><li>“Call the ambulance.”</li><li>“Dial one… six… six… nine. Then press Call.”</li></ul></div>`,
+    sym:`<p>Ask the operator to describe the four pictures. Find the column below that has <b>all four</b> pictures. Tell the operator to press them in order, from the top of the column to the bottom. ${v("follow","Follow")} the order ${v("exactly")}.</p>
+      <div class="symcols">${SYMCOLS.map((c, i) => `<div class="symcol"><b>Column ${i + 1}</b>${c.map(n => `<div class="symrow">${symSVG(n, 30)}<span>${n}</span></div>`).join("")}</div>`).join("")}</div>
+      <div class="helper"><h3>Say this</h3><ul><li>“What pictures can you see?” “Is there a star?”</li><li>“It looks like a house.”</li><li>“First press the moon, then the heart.”</li></ul></div>`
+  };
+  $("#v-manual").innerHTML = boldVocab(`<div class="hazard"></div><main class="man">
+    <div class="man-top"><h1>Emergency defusal manual</h1>
+      <p>Welcome, ${v("experts")}. You can’t see the panel, and your ${v("operator")} can’t see this ${v("manual")}. You must ${v("communicate")} in English.</p>
+      <p>Each round, the panel has 4, 6 or 8 ${v("modules")}. They can be solved in any order. Each one has a light in its corner that turns green when it is ${v("safe")}. First ask: “Which ${v("modules")} can you see?” Then find the pictures below.</p>
+      <p><b>Three ${v("strike","strikes")} and the panel will ${v("explode")}.</b> Every strike is also a 500 baht ${v("fine")}. Tap any underlined word to see it in Thai.</p></div>
+    <nav class="mfind" aria-label="Find a module">${MODS.map(m => `<button data-jump="${m.k}">${THUMB[m.k]}<span>${m.n}</span></button>`).join("")}</nav>
+    ${MODS.map(m => `<section class="msec" id="m-${m.k}"><div class="mtitle">${THUMB[m.k]}<h2>On the subject of ${MAN_TITLE[m.k]}<small>${MAN_SUB[m.k]}</small></h2></div>${body[m.k]}<button class="linkbtn" data-top="1">Back to the module pictures</button></section>`).join("")}
+    <section class="msec"><h2 style="font-family:var(--serif);font-size:26px">${v("rules","Rules")} and ${v("fine","fines")}</h2>
+      <p>Every strike costs 500 baht and 15 seconds. Three strikes, or the timer reaching zero, and your team goes to ${v("jail")}.</p></section>
+  </main>`);
+}
+$("#v-manual").addEventListener("click", e => {
+  const b = e.target.closest("[data-jump],[data-top]"); if (!b) return;
+  const el = b.dataset.top ? $("#v-manual .mfind") : document.getElementById("m-" + b.dataset.jump);
+  if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
+});
+
+/* ROUTER + DEMO LAYOUT */
+function fitProj(){
+  const demo = VIEW === "demo";
+  document.querySelectorAll(".screen.laptop").forEach(box => {
+    const view = box.firstElementChild; if (!view) return;
+    const w = +box.dataset.w;
+    if (demo){ view.style.width = w + "px"; view.style.zoom = String(box.clientWidth / w); }
+  });
+  document.querySelectorAll(".screen.phonebox").forEach(box => {
+    const ph = box.firstElementChild;
+    ph.style.zoom = demo ? String(Math.min(box.clientWidth / 384, box.clientHeight / 764)) : "";
+  });
+  if (!demo){ ["#v-panel","#v-setup"].forEach(x => { const el = $(x); if (el){ el.style.zoom = ""; el.style.width = ""; } }); }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-enl]");
+  if (b){ const c = b.closest(".cell"); const big = !c.classList.contains("big");
+    document.querySelectorAll(".cell.big").forEach(x => { x.classList.remove("big"); x.querySelector("[data-enl]").textContent = "Enlarge"; });
+    if (big){ c.classList.add("big"); b.textContent = "Shrink"; }
+    fitProj(); c.scrollIntoView({block:"start", behavior:"auto"}); return; }
+  if (e.target.id === "shrinkAll"){ document.querySelectorAll(".cell.big").forEach(x => { x.classList.remove("big"); x.querySelector("[data-enl]").textContent = "Enlarge"; }); fitProj(); window.scrollTo(0, 0); }
+});
+function route(){
+  const h = location.hash.slice(1);
+  VIEW = ["demo","setup","panel","manual","team","remote"].includes(h) ? h : DEFAULT_VIEW;
+  { const ab = $("#allBtn"); if (ab) ab.hidden = VIEW === "demo" || DEFAULT_VIEW !== "demo"; }
+  if (VIEW !== "demo" && LOCKED_VIEWS.includes(VIEW) && !unlocked()){
+    VIEW = "lock";
+    ["#v-demo","#v-setup","#v-panel","#v-manual","#v-team","#v-remote"].forEach(x => $(x).hidden = true);
+    $("#v-lock").hidden = false; document.body.dataset.view = "lock"; renderLock(); return;
+  }
+  $("#v-lock").hidden = VIEW !== "demo";
+  const demo = VIEW === "demo";
+  const homes = {panel:"#fProj", team:"#fTeam", remote:"#fRemote", manual:"#fMan", setup:"#fSetup", lock:"#fLock"};
+  for (const k in homes){ const el = $("#v-" + k); const target = demo ? $(homes[k]) : $("#views"); if (el.parentElement !== target) target.appendChild(el); }
+  $("#v-demo").hidden = !demo; $("#v-setup").hidden = !(demo || VIEW === "setup");
+  $("#v-panel").hidden = !(demo || VIEW === "panel");
+  $("#v-manual").hidden = !(demo || VIEW === "manual");
+  $("#v-team").hidden = !(demo || VIEW === "team");
+  $("#v-remote").hidden = !(demo || VIEW === "remote");
+  document.body.dataset.view = VIEW;
+  if (demo || VIEW === "setup") renderSetup();
+  if (demo) renderLock(true);
+  if (demo || VIEW === "manual") renderManual();
+  if (panelHere()) renderPanel();
+  if (VIEW === "setup" && !LINKED && CH) try { CH.postMessage({t:"hello"}); } catch(e){}
+  if ((phoneHere() || remoteHere()) && !panelHere()){
+    if (!PUB) PUB = snapshot();
+    if (!LINKED){ LINK_WAIT = Date.now(); setTimeout(() => { if (!LINKED){ if (phoneHere()) renderTeam(); if (remoteHere()) renderRemote(); } }, 3200); }
+    if (CH) try { CH.postMessage({t:"hello"}); } catch(e){}
+  }
+  if (phoneHere()) renderTeam();
+  if (remoteHere()) renderRemote();
+  fitProj();
+  window.scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+addEventListener("storage", e => {
+  if (e.key === "eo-settings"){ const nS = store.get("eo-settings", S); const round = S.round;
+    if ((G.phase === "playing" || G.phase === "paused") && nS.teams !== S.teams){ PENDING_TEAMS = nS.teams; nS.teams = S.teams; }
+    S = Object.assign(S, nS); S.round = Math.max(round, nS.round || 0);
+    if (G.phase === "ready"){ G.left = S.roundSec * 1000; G.p = makePuzzle(); G.qs = buildQuestions(); G.answers = {}; G.real = {}; }
+    if (G.team >= S.teams && G.phase === "ready") G.team = 0; }
+  if (e.key === "eo-scores"){ SC = store.get("eo-scores", SC); while (SC.length < S.teams) SC.push({best:null, quiz:0, pen:0}); SC.forEach(x => { x.quiz = x.quiz || 0; x.pen = x.pen || 0; }); }
+  if (e.key === "eo-code"){ CODE = store.get("eo-code", CODE); }
+  if (["eo-settings","eo-scores","eo-code"].includes(e.key)){ if (panelHere()) renderPanel(); if (VIEW === "setup") renderSetup(); }
+});
+const DEMO_JUMP = {setup:"#cell-setup", panel:"#cell-panel", team:"#cell-team", remote:"#cell-remote", manual:"#cell-manual", demo:"#v-demo"};
+document.addEventListener("click", e => {
+  if (VIEW !== "demo") return;
+  const a = e.target.closest("a[href^='#']"); if (!a) return;
+  if (a.closest(".flabel")) return;
+  const k = a.getAttribute("href").slice(1) || "demo";
+  if (!DEMO_JUMP[k]) return;
+  e.preventDefault();
+  const el = $(DEMO_JUMP[k]); if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
+});
+addEventListener("resize", fitProj);
+G.p = makePuzzle(); G.lamp = pick(LAMPS); G.qs = buildQuestions();
+route();
+</script>
+</body>
+</html>
